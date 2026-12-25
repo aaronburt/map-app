@@ -10,5 +10,8 @@
         <activity
             android:name=".SettingsPreviewActivity"
             android:exported="true" />
+        <activity
+            android:name=".UpdatesPreviewActivity"
+            android:exported="true" />
     </application>
 </manifest>

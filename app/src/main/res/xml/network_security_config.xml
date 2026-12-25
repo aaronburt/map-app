@@ -10,6 +10,7 @@
         <domain includeSubdomains="true">openstreetmap.org</domain>
         <domain includeSubdomains="true">github.com</domain>
         <domain includeSubdomains="true">github.io</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

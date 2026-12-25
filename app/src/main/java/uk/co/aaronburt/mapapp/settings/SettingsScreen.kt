@@ -37,14 +37,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import uk.co.aaronburt.mapapp.BuildConfig
 import uk.co.aaronburt.mapapp.R
 import uk.co.aaronburt.mapapp.home.Session
 import uk.co.aaronburt.mapapp.lock.SecurityViewModel
@@ -55,12 +53,14 @@ import uk.co.aaronburt.mapapp.people.Household
 import uk.co.aaronburt.mapapp.people.Markers
 import uk.co.aaronburt.mapapp.people.usesMiles
 import uk.co.aaronburt.mapapp.ui.AppTheme
+import uk.co.aaronburt.mapapp.update.UpdatesViewModel
 
 @Composable
 fun SettingsScreen(
     preferences: MapPreferences,
     session: Session,
     security: SecurityViewModel,
+    updates: UpdatesViewModel,
     household: Household?,
     onMiles: (Boolean) -> Unit,
     onHidden: (Set<String>) -> Unit,
@@ -69,12 +69,12 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val activity = LocalActivity.current
-    val uriHandler = LocalUriHandler.current
     var theme by remember { mutableStateOf(preferences.theme) }
     var picking by rememberSaveable { mutableStateOf(false) }
 
     var securing by rememberSaveable { mutableStateOf(false) }
     var serving by rememberSaveable { mutableStateOf(false) }
+    var about by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(onBack = onBack)
     LaunchedEffect(activity) { activity?.reportFullyDrawn() }
@@ -84,6 +84,8 @@ fun SettingsScreen(
             SecurityScreen(security, onSignOut, onBack = { securing = false })
         } else if (serving) {
             MapServerScreen(preferences, onBack = { serving = false })
+        } else if (about) {
+            AboutScreen(updates, onBack = { about = false })
         } else {
             Page(R.string.settings, onBack) {
                 Section(R.string.section_map) {
@@ -144,10 +146,12 @@ fun SettingsScreen(
                     Divider()
                     Item(stringResource(R.string.security), onClick = { securing = true })
                 }
-                Section(R.string.section_about) {
-                    Item(stringResource(R.string.map_credits), onClick = { uriHandler.openUri("https://www.openstreetmap.org/copyright") })
-                    Divider()
-                    Item(stringResource(R.string.version, BuildConfig.VERSION_NAME))
+                Section(null) {
+                    Item(stringResource(R.string.section_about), onClick = { about = true }) {
+                        if (updates.available) {
+                            Text(stringResource(R.string.update_available), color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
             }
         }
@@ -211,10 +215,11 @@ internal fun Item(
     title: String,
     detail: String? = null,
     onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .heightIn(min = 56.dp)

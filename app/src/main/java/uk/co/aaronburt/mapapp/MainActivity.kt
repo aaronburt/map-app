@@ -34,11 +34,13 @@ import uk.co.aaronburt.mapapp.people.LocalMiles
 import uk.co.aaronburt.mapapp.people.PeopleViewModel
 import uk.co.aaronburt.mapapp.settings.SettingsScreen
 import uk.co.aaronburt.mapapp.ui.AppTheme
+import uk.co.aaronburt.mapapp.update.UpdatesViewModel
 
 class MainActivity : ComponentActivity() {
     private val signIn: SignInViewModel by viewModels()
     private val people: PeopleViewModel by viewModels()
     private val security: SecurityViewModel by viewModels()
+    private val updates: UpdatesViewModel by viewModels()
     private val preferences by lazy { MapPreferences(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        updates.checkIfDue()
         val session = signIn.session ?: return
         if (SessionStore(this).session == null || security.start(session.signedInAt)) signOut()
     }
@@ -118,6 +121,7 @@ class MainActivity : ComponentActivity() {
                     preferences = preferences,
                     session = session,
                     security = security,
+                    updates = updates,
                     household = household,
                     onMiles = {
                         preferences.miles = it
