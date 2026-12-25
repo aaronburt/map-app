@@ -14,18 +14,22 @@ waited=$SECONDS
 
 adb install -r apk/app-debug.apk
 adb logcat -c
-adb shell am start -W -n "$package/.MainActivity"
-started=$SECONDS
-
 drawn=true
-exec 3< <(exec adb logcat -s ActivityTaskManager:I 2>/dev/null)
-reader=$!
-timeout 90 grep -m1 "Fully drawn $package" <&3 || drawn=false
-kill "$reader" 2>/dev/null || true
-echo "::notice::Emulator up for ${uptime}s, waited ${waited}s for the APK, started in $((started - waited))s, map drawn: $drawn after $((SECONDS - started))s"
 
-sleep 1
-adb exec-out screencap -p > screens/map.png
+show() {
+  adb shell am start -W -n "$package/.$1"
+  exec 3< <(exec adb logcat -s ActivityTaskManager:I 2>/dev/null)
+  local reader=$! from=$SECONDS
+  timeout 90 grep -m1 "Fully drawn $package/.$1" <&3 || drawn=false
+  kill "$reader" 2>/dev/null || true
+  echo "::notice::$1 drawn: $drawn after $((SECONDS - from))s"
+  sleep 1
+  adb exec-out screencap -p > "screens/$2.png"
+}
+
+show MainActivity sign-in
+show MapPreviewActivity map
+echo "::notice::Emulator up for ${uptime}s, waited ${waited}s for the APK, finished after ${SECONDS}s"
 adb logcat -d > screens/logcat.txt
 
 if grep -E "FATAL EXCEPTION|Fatal signal|ANR in $package|Mbgl.*(Failed to load|error loading)" screens/logcat.txt; then
@@ -33,6 +37,6 @@ if grep -E "FATAL EXCEPTION|Fatal signal|ANR in $package|Mbgl.*(Failed to load|e
 fi
 adb shell pidof "$package"
 if [ "$drawn" != true ]; then
-  echo "::error::The map did not finish drawing"
+  echo "::error::A screen did not finish drawing"
   exit 1
 fi

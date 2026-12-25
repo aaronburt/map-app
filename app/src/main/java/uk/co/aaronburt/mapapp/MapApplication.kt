@@ -5,6 +5,8 @@ import okhttp3.OkHttpClient
 import org.maplibre.android.MapLibre
 import org.maplibre.android.module.http.HttpRequestUtil
 
+const val USER_AGENT = "MapApp/${BuildConfig.VERSION_NAME} (+https://github.com/aaronburt/map-app)"
+
 class MapApplication : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -13,10 +15,9 @@ class MapApplication : Application() {
     }
 
     private fun mapHttpClient(): OkHttpClient {
-        val userAgent = "MapApp/${BuildConfig.VERSION_NAME} (+https://github.com/aaronburt/map-app)"
         return OkHttpClient.Builder()
             .addInterceptor { chain ->
-                chain.proceed(chain.request().newBuilder().header("User-Agent", userAgent).build())
+                chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
             }
             .build()
     }

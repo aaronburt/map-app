@@ -11,4 +11,27 @@
     <string name="zoom_out">Zoom out</string>
     <string name="osm_credit">© OpenStreetMap</string>
     <string name="map_credits">Map credits</string>
+    <string name="sign_in_title">Connect to your home</string>
+    <string name="sign_in_subtitle">See where everyone is.</string>
+    <string name="home_address">Home Assistant address</string>
+    <string name="advanced_settings">Advanced settings</string>
+    <string name="client_certificate">Client certificate</string>
+    <string name="no_certificate">None chosen</string>
+    <string name="choose">Choose</string>
+    <string name="change">Change</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <string name="certificate_hint">Only if your server needs one.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="address_invalid">Start with https:// or http://</string>
+    <string name="no_browser">No browser found</string>
+    <string name="sign_in_failed">Couldn’t sign in. Try again.</string>
+    <string name="sign_in_failed_no_certificate">Couldn’t sign in. If your server needs a client certificate, choose it in Advanced settings.</string>
+    <string name="certificate_unavailable">Choose your client certificate again</string>
+    <string name="http_title">This address isn’t encrypted</string>
+    <string name="http_risk">Others on the network could see your sign-in and locations.</string>
+    <string name="http_vpn">Are you using a VPN? Only continue if you trust the connection.</string>
+    <string name="http_once">We won’t ask again for this address.</string>
+    <string name="http_accept">I accept the risk</string>
+    <string name="go_back">Go back</string>
 </resources>
