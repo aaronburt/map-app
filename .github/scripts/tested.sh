@@ -19,7 +19,7 @@ if [ -n "$pull" ]; then
     done
     if [ "$passed" = true ] && [ "$source" = "$GITHUB_REPOSITORY" ]; then
       candidate=$(gh api "$repo/actions/runs?head_sha=$head&event=pull_request&status=success" \
-        --jq '[.workflow_runs[] | select(.path == ".github/workflows/build.yml")][0].id // empty')
+        --jq '[.workflow_runs[] | select(.path == ".github/workflows/build.yml" and .head_repository.full_name == .repository.full_name)][0].id // empty')
       if [ -n "$candidate" ]; then
         run=$(gh api "$repo/actions/runs/$candidate/artifacts?per_page=100" \
           --jq "[.artifacts[] | select(.name == \"unsigned-$VERSION_NAME\" and (.expired | not))][0] | .workflow_run.id // empty")
