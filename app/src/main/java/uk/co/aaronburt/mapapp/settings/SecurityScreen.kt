@@ -62,7 +62,7 @@ fun SecurityScreen(security: SecurityViewModel, onSignOut: () -> Unit, onBack: (
 }
 
 @Composable
-private fun Choice(
+internal fun Choice(
     title: Int,
     options: List<Int>,
     selected: Int,

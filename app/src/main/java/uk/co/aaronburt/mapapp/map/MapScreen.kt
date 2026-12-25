@@ -156,7 +156,7 @@ fun MapScreen(
 
     LaunchedEffect(map, theme) {
         style = null
-        map?.setStyle(Style.Builder().fromJson(MapStyle.json(theme))) { style = it }
+        map?.setStyle(Style.Builder().fromJson(MapStyle.json(theme, preferences.tileJson))) { style = it }
     }
 
     LaunchedEffect(map, household) {
@@ -243,7 +243,7 @@ fun MapScreen(
                         enter = fadeIn(),
                         exit = fadeOut(),
                         modifier = Modifier.align(Alignment.TopStart),
-                    ) { Credit() }
+                    ) { Credit(preferences.tilesCredit.takeIf { preferences.customTiles && it.isNotBlank() }) }
                     ExtendedFloatingActionButton(
                         onClick = {
                             picking = true
@@ -338,7 +338,7 @@ private fun OfflineChip(modifier: Modifier) {
 }
 
 @Composable
-private fun Credit() {
+private fun Credit(custom: String?) {
     val uriHandler = LocalUriHandler.current
     Surface(
         onClick = { uriHandler.openUri(COPYRIGHT_URL) },
@@ -346,7 +346,7 @@ private fun Credit() {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Text(
-            stringResource(R.string.osm_credit),
+            custom ?: stringResource(R.string.osm_credit),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
         )

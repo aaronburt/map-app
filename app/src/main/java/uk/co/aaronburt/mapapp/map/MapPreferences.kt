@@ -12,6 +12,25 @@ class MapPreferences(context: Context) {
         get() = MapTheme.fromId(store.getString("theme", null))
         set(value) = store.edit { putString("theme", value.id) }
 
+    var customTiles: Boolean
+        get() = store.getBoolean("custom_tiles", false)
+        set(value) = store.edit { putBoolean("custom_tiles", value) }
+
+    var tilesAddress: String
+        get() = store.getString("tiles_address", null).orEmpty()
+        set(value) = store.edit { putString("tiles_address", value) }
+
+    var tilesCredit: String
+        get() = store.getString("tiles_credit", null).orEmpty()
+        set(value) = store.edit { putString("tiles_credit", value) }
+
+    var cacheLimit: Int
+        get() = store.getInt("cache_limit", 100)
+        set(value) = store.edit { putInt("cache_limit", value) }
+
+    val tileJson: String
+        get() = tilesAddress.takeIf { customTiles }?.let(TileServer::parse)?.toString() ?: MapStyle.TILEJSON
+
     var miles: Boolean?
         get() = if (store.contains("miles")) store.getBoolean("miles", false) else null
         set(value) = store.edit { if (value == null) remove("miles") else putBoolean("miles", value) }
