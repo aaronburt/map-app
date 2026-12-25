@@ -23,7 +23,15 @@ class MapStyleTest {
     fun everyDataLayerUsesTheOpenStreetMapSource() {
         layers.values.flatten()
             .filter { it["type"]!!.jsonPrimitive.content != "background" }
+            .filter { it["id"]!!.jsonPrimitive.content !in setOf(MapStyle.HOME, MapStyle.PEOPLE) }
             .forEach { assertEquals(MapStyle.SOURCE, it["source"]!!.jsonPrimitive.content) }
+    }
+
+    @Test
+    fun peopleAreDrawnOnTop() {
+        layers.values.forEach { list ->
+            assertEquals(listOf(MapStyle.HOME, MapStyle.PEOPLE), list.takeLast(2).map { it["id"]!!.jsonPrimitive.content })
+        }
     }
 
     @Test

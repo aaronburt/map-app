@@ -10,10 +10,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import uk.co.aaronburt.mapapp.people.Markers
 
 object MapStyle {
     const val SOURCE = "openstreetmap"
     const val TILEJSON = "https://vector.openstreetmap.org/shortbread_v1/tilejson.json"
+    const val PEOPLE = "people"
+    const val HOME = "home"
     const val GLYPHS = "asset://glyphs/{fontstack}/{range}.pbf"
 
     private val majorKinds = listOf("motorway", "trunk", "primary", "secondary")
@@ -32,6 +35,10 @@ object MapStyle {
             putJsonObject(SOURCE) {
                 put("type", "vector")
                 put("url", TILEJSON)
+            }
+            putJsonObject(PEOPLE) {
+                put("type", "geojson")
+                put("data", Markers.geoJson(null, null, false))
             }
         }
         putJsonArray("layers") { layers(theme).forEach { add(it) } }
@@ -62,6 +69,8 @@ object MapStyle {
             label("waterway-labels", "water_lines_labels", colors.waterLabel, colors.halo, "NotoSansItalic", 13, alongLine = true),
             label("street-labels", "street_labels", colors.label, colors.halo, "NotoSansRegular", 12, alongLine = true, minZoom = 13),
             label("place-labels", "place_labels", colors.label, colors.halo, "NotoSansBold", 14),
+            markers(HOME, people = false),
+            markers(PEOPLE, people = true),
         )
     }
 
@@ -133,6 +142,26 @@ object MapStyle {
             put("text-color", color)
             put("text-halo-color", halo)
             put("text-halo-width", 1.5)
+        }
+    }
+
+    private fun markers(id: String, people: Boolean) = buildJsonObject {
+        put("id", id)
+        put("type", "symbol")
+        put("source", PEOPLE)
+        val isPerson = buildJsonArray { add("has"); add("person") }
+        put("filter", if (people) isPerson else buildJsonArray { add("!"); add(isPerson) })
+        putJsonObject("layout") {
+            put("icon-image", buildJsonArray { add("get"); add("icon") })
+            put("icon-allow-overlap", true)
+            put("icon-ignore-placement", true)
+            put("symbol-sort-key", buildJsonArray { add("get"); add("order") })
+            putJsonArray("icon-offset") {
+                add("array")
+                add("number")
+                add(2)
+                add(buildJsonArray { add("get"); add("offset") })
+            }
         }
     }
 

@@ -34,4 +34,16 @@
     <string name="http_once">We won’t ask again for this address.</string>
     <string name="http_accept">I accept the risk</string>
     <string name="go_back">Go back</string>
+    <string name="sign_in_expired">Sign in again</string>
+    <string name="people">People</string>
+    <string name="no_people">No people in Home Assistant yet</string>
+    <string name="home">Home</string>
+    <string name="away">Away</string>
+    <string name="unknown_place">Unknown</string>
+    <string name="here">Here</string>
+    <string name="now">Now</string>
+    <string name="last_updated">Last updated %1$s</string>
+    <string name="offline">Offline</string>
+    <string name="close">Close</string>
+    <string name="center_on_home">Centre on home</string>
 </resources>

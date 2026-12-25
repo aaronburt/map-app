@@ -60,6 +60,15 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
         warningFor = null
     }
 
+    fun signedOut(@StringRes reason: Int) {
+        val ended = session ?: return
+        address = ended.server.toString().removeSuffix("/")
+        certificate = ended.certificate
+        store.session = null
+        session = null
+        fail(reason)
+    }
+
     fun browserMissing() = fail(R.string.no_browser)
 
     fun finish(reply: Uri) {

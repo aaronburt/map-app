@@ -12,6 +12,8 @@ class MapPreferences(context: Context) {
         get() = MapTheme.fromId(store.getString("theme", null))
         set(value) = store.edit { putString("theme", value.id) }
 
+    val hasPosition: Boolean get() = store.contains("zoom")
+
     var position: MapPosition
         get() = MapPosition(
             latitude = store.getFloat("latitude", 54.0f).toDouble(),

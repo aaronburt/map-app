@@ -37,6 +37,21 @@ class HomeAuthTest {
     }
 
     @Test
+    fun refreshesAccess() {
+        server.enqueue(MockResponse().setBody("""{"access_token":"a","expires_in":1800}"""))
+        assertEquals("a", auth.refresh("r"))
+        assertTrue(server.takeRequest().body.readUtf8().contains("refresh_token=r"))
+    }
+
+    @Test
+    fun onlyHomeAssistantCanEndTheSession() {
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"invalid_grant"}"""))
+        assertThrows(SignInExpired::class.java) { auth.refresh("r") }
+        server.enqueue(MockResponse().setResponseCode(400).setBody("<html>No required SSL certificate was sent</html>"))
+        assertThrows(SignInRejected::class.java) { auth.refresh("r") }
+    }
+
+    @Test
     fun reportsRejection() {
         server.enqueue(MockResponse().setResponseCode(400).setBody("{}"))
         assertEquals(400, assertThrows(SignInRejected::class.java) { auth.exchange("x") }.status)

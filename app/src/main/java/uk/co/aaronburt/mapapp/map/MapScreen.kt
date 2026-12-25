@@ -1,6 +1,7 @@
 package uk.co.aaronburt.mapapp.map
 
 import android.view.MotionEvent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -12,62 +13,104 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlin.math.max
+import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.sources.GeoJsonSource
 import uk.co.aaronburt.mapapp.R
+import uk.co.aaronburt.mapapp.people.Household
+import uk.co.aaronburt.mapapp.people.Location
+import uk.co.aaronburt.mapapp.people.MarkerIcons
+import uk.co.aaronburt.mapapp.people.Markers
+import uk.co.aaronburt.mapapp.people.PeopleHeader
+import uk.co.aaronburt.mapapp.people.PeopleList
+import uk.co.aaronburt.mapapp.people.Person
+import uk.co.aaronburt.mapapp.people.PersonCard
 import uk.co.aaronburt.mapapp.ui.AppTheme
 import uk.co.aaronburt.mapapp.ui.toComposeColor
 
+private const val STREET_ZOOM = 14.0
+private const val CLOSEST_FRAME = 16.0
+private const val FRAME_PADDING = 72
+private val PEEK = 66.dp
+private val LIST_HEIGHT = 360.dp
 private const val COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MapScreen(preferences: MapPreferences) {
+fun MapScreen(preferences: MapPreferences, household: Household?, offline: Boolean) {
+    val mapView = rememberMapView()
+    val activity = LocalActivity.current
     var theme by remember { mutableStateOf(preferences.theme) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var showCredit by rememberSaveable { mutableStateOf(true) }
-    val mapView = rememberMapView()
-    val activity = LocalActivity.current
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    var position by remember { mutableStateOf(preferences.position) }
+    var framed by rememberSaveable { mutableStateOf(preferences.hasPosition) }
+    val selected = household?.people?.firstOrNull { it.id == selectedId }
+    val sheet = rememberBottomSheetScaffoldState()
+    val scope = rememberCoroutineScope()
+    val icons = remember(activity) { activity?.let(::MarkerIcons) }
 
     DisposableEffect(mapView, activity) {
         val listener = MapView.OnDidBecomeIdleListener {
@@ -88,11 +131,17 @@ fun MapScreen(preferences: MapPreferences) {
             ready.uiSettings.isAttributionEnabled = false
             ready.uiSettings.isRotateGesturesEnabled = false
             ready.uiSettings.isTiltGesturesEnabled = false
+            ready.addOnCameraMoveListener { ready.position()?.let { position = it } }
             ready.addOnCameraIdleListener {
-                val camera = ready.cameraPosition
-                camera.target?.let {
-                    preferences.position = MapPosition(it.latitude, it.longitude, camera.zoom)
+                ready.position()?.let {
+                    position = it
+                    if (framed) preferences.position = it
                 }
+            }
+            ready.addOnMapClickListener { point ->
+                val touch = ready.projection.toScreenLocation(point)
+                selectedId = ready.queryRenderedFeatures(touch, MapStyle.PEOPLE).lastOrNull()?.getStringProperty("person")
+                selectedId != null
             }
             map = ready
         }
@@ -100,47 +149,136 @@ fun MapScreen(preferences: MapPreferences) {
     }
 
     LaunchedEffect(map, theme) {
-        map?.setStyle(Style.Builder().fromJson(MapStyle.json(theme)))
+        style = null
+        map?.setStyle(Style.Builder().fromJson(MapStyle.json(theme))) { style = it }
     }
 
+    LaunchedEffect(map, household) {
+        val ready = map ?: return@LaunchedEffect
+        val places = household?.let { it.people.mapNotNull(Person::location) + listOfNotNull(it.home) }.orEmpty().distinct()
+        if (framed || places.isEmpty()) return@LaunchedEffect
+        framed = true
+        ready.moveCamera(
+            if (places.size == 1) {
+                CameraUpdateFactory.newLatLngZoom(places[0].toLatLng(), STREET_ZOOM)
+            } else {
+                val side = (FRAME_PADDING * mapView.resources.displayMetrics.density).toInt()
+                val bounds = LatLngBounds.fromLatLngs(places.map { it.toLatLng() })
+                val camera = ready.getCameraForLatLngBounds(bounds, intArrayOf(side, side * 2, side, side * 2))
+                CameraUpdateFactory.newLatLngZoom(
+                    camera?.target ?: bounds.center,
+                    (camera?.zoom ?: STREET_ZOOM).coerceAtMost(CLOSEST_FRAME),
+                )
+            },
+        )
+    }
+
+    fun show(location: Location) {
+        map?.let { it.animateCamera(CameraUpdateFactory.newLatLngZoom(location.toLatLng(), max(it.cameraPosition.zoom, STREET_ZOOM))) }
+    }
+
+    BackHandler(selected != null) { selectedId = null }
+
     AppTheme(theme) {
+        val ring = MaterialTheme.colorScheme.onSurface.toArgb()
+        val homeColor = MaterialTheme.colorScheme.surface.toArgb()
+        LaunchedEffect(style, household, selectedId, offline, ring, homeColor) {
+            val ready = style ?: return@LaunchedEffect
+            val drawn = icons ?: return@LaunchedEffect
+            val colors = household?.let(Markers::colors).orEmpty()
+            ready.addImage(Markers.HOME_ICON, drawn.home(ring, homeColor))
+            household?.people.orEmpty().forEach { person ->
+                val on = person.id == selectedId
+                ready.addImage(
+                    Markers.icon(person, on, offline),
+                    drawn.person(person.initial, colors.getValue(person.id), offline, ring.takeIf { on }),
+                )
+            }
+            ready.getSourceAs<GeoJsonSource>(MapStyle.PEOPLE)
+                ?.setGeoJson(Markers.geoJson(household, selectedId, offline).toString())
+        }
         Box(Modifier.fillMaxSize().background(theme.map.land.toComposeColor())) {
-            AndroidView(
-                factory = {
-                    mapView.apply {
-                        setOnTouchListener { _, event ->
-                            if (event.actionMasked == MotionEvent.ACTION_DOWN) showCredit = false
-                            false
+            val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            BottomSheetScaffold(
+                scaffoldState = sheet,
+                sheetPeekHeight = if (selected == null) PEEK + navigation else 0.dp,
+                sheetDragHandle = null,
+                containerColor = Color.Transparent,
+                sheetContainerColor = MaterialTheme.colorScheme.surface,
+                sheetContent = {
+                    val expanded = sheet.bottomSheetState.targetValue == SheetValue.Expanded
+                    PeopleHandle()
+                    PeopleHeader(household, expanded) {
+                        scope.launch {
+                            if (expanded) sheet.bottomSheetState.partialExpand() else sheet.bottomSheetState.expand()
                         }
                     }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-                AnimatedVisibility(
-                    visible = showCredit,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                    modifier = Modifier.align(Alignment.TopStart),
-                ) { Credit() }
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        picking = true
-                        showCredit = false
-                    },
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.align(Alignment.TopEnd),
-                ) { Text(stringResource(theme.label)) }
-                Column(
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    ZoomButton("+", stringResource(R.string.zoom_in)) {
-                        map?.animateCamera(CameraUpdateFactory.zoomIn())
+                    PeopleList(household, offline, Modifier.heightIn(max = LIST_HEIGHT)) { person ->
+                        selectedId = person.id
+                        person.location?.let(::show)
+                        scope.launch { sheet.bottomSheetState.partialExpand() }
                     }
-                    ZoomButton("−", stringResource(R.string.zoom_out)) {
-                        map?.animateCamera(CameraUpdateFactory.zoomOut())
+                },
+            ) { bars ->
+                AndroidView(
+                    factory = {
+                        mapView.apply {
+                            setOnTouchListener { _, event ->
+                                if (event.actionMasked == MotionEvent.ACTION_DOWN) showCredit = false
+                                false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(Modifier.fillMaxSize().padding(bars).consumeWindowInsets(bars).safeDrawingPadding().padding(16.dp)) {
+                    AnimatedVisibility(
+                        visible = showCredit,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier.align(Alignment.TopStart),
+                    ) { Credit() }
+                    ExtendedFloatingActionButton(
+                        onClick = {
+                            picking = true
+                            showCredit = false
+                        },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    ) { Text(stringResource(theme.label)) }
+                    if (offline) OfflineChip(Modifier.align(Alignment.TopCenter).padding(top = 68.dp))
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            ScaleBar(position)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                ZoomButton("+", stringResource(R.string.zoom_in)) {
+                                    map?.animateCamera(CameraUpdateFactory.zoomIn())
+                                }
+                                ZoomButton("−", stringResource(R.string.zoom_out)) {
+                                    map?.animateCamera(CameraUpdateFactory.zoomOut())
+                                }
+                                household?.home?.let { home ->
+                                    FloatingActionButton(
+                                        onClick = { show(home) },
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                    ) { Icon(painterResource(R.drawable.ic_center), stringResource(R.string.center_on_home)) }
+                                }
+                            }
+                        }
+                        if (selected != null && household != null) {
+                            PersonCard(selected, household, offline) { selectedId = null }
+                        }
                     }
                 }
             }
@@ -154,6 +292,36 @@ fun MapScreen(preferences: MapPreferences) {
                 },
                 onDismiss = { picking = false },
             )
+        }
+    }
+}
+
+private fun MapLibreMap.position(): MapPosition? =
+    cameraPosition.let { camera -> camera.target?.let { MapPosition(it.latitude, it.longitude, camera.zoom) } }
+
+private fun Location.toLatLng() = LatLng(latitude, longitude)
+
+@Composable
+private fun PeopleHandle() {
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(32.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+    }
+}
+
+@Composable
+private fun OfflineChip(modifier: Modifier) {
+    Surface(
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.inverseSurface,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_offline), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.offline), style = MaterialTheme.typography.titleSmall)
         }
     }
 }
