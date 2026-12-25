@@ -19,6 +19,12 @@ android {
         versionName = providers.environmentVariable("VERSION_NAME").getOrElse("0.0")
     }
 
+    buildTypes {
+        debug {
+            providers.gradleProperty("abi").orNull?.let { ndk { abiFilters += it } }
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -32,6 +38,7 @@ android {
     lint {
         abortOnError = true
         checkDependencies = true
+        checkReleaseBuilds = false
     }
 }
 

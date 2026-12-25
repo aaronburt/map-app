@@ -4,6 +4,7 @@ updates:
     directories:
       - /
       - /.github/actions/gradle
+      - /.github/actions/release-apk
     schedule:
       interval: weekly
     groups:

@@ -13,14 +13,20 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       checks: read
       pull-requests: read
     outputs:
       passed: ${{ steps.tested.outputs.passed }}
+      run: ${{ steps.tested.outputs.run }}
+      version: ${{ steps.version.outputs.VERSION_NAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - id: version
+        run: bash .github/scripts/version.sh | tee -a "$GITHUB_OUTPUT" "$GITHUB_ENV"
       - id: tested
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,44 +41,36 @@ jobs:
     uses: ./.github/workflows/build.yml
 
   build:
+    needs: gate
+    if: needs.gate.outputs.run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      version: ${{ steps.version.outputs.VERSION_NAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/gradle
-        with:
-          name: release
-      - id: version
-        run: bash .github/scripts/version.sh | tee -a "$GITHUB_OUTPUT" "$GITHUB_ENV"
-      - run: ./gradlew assembleRelease
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unsigned-apk
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-          compression-level: 1
+      - uses: ./.github/actions/release-apk
 
   release:
     needs: [gate, checks, build]
-    if: ${{ !cancelled() && needs.gate.result == 'success' && needs.build.result == 'success' && (needs.gate.outputs.passed == 'true' || needs.checks.result == 'success') }}
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.gate.outputs.run != '' || needs.build.result == 'success') && (needs.gate.outputs.passed == 'true' || needs.checks.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     env:
-      VERSION_NAME: ${{ needs.build.outputs.version }}
+      VERSION_NAME: ${{ needs.gate.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: unsigned-apk
+          name: unsigned-${{ needs.gate.outputs.version }}
+          run-id: ${{ needs.gate.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Sign
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -91,3 +89,17 @@ jobs:
             --title "MapApp $VERSION_NAME" \
             --generate-notes \
             --notes "Signing certificate SHA-256: $CERTIFICATE"
+
+  cache:
+    needs: release
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: gradle
+        uses: ./.github/actions/gradle
+      - if: steps.gradle.outputs.cache-hit != 'true'
+        run: ./gradlew assembleDebug assembleDebugUnitTest assembleRelease lintDebug
