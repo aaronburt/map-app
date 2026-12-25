@@ -1,0 +1,26 @@
+package uk.co.aaronburt.mapapp.map
+
+import android.content.Context
+import androidx.core.content.edit
+
+data class MapPosition(val latitude: Double, val longitude: Double, val zoom: Double)
+
+class MapPreferences(context: Context) {
+    private val store = context.getSharedPreferences("map", Context.MODE_PRIVATE)
+
+    var theme: MapTheme
+        get() = MapTheme.fromId(store.getString("theme", null))
+        set(value) = store.edit { putString("theme", value.id) }
+
+    var position: MapPosition
+        get() = MapPosition(
+            latitude = store.getFloat("latitude", 54.0f).toDouble(),
+            longitude = store.getFloat("longitude", -2.5f).toDouble(),
+            zoom = store.getFloat("zoom", 4.5f).toDouble(),
+        )
+        set(value) = store.edit {
+            putFloat("latitude", value.latitude.toFloat())
+            putFloat("longitude", value.longitude.toFloat())
+            putFloat("zoom", value.zoom.toFloat())
+        }
+}
