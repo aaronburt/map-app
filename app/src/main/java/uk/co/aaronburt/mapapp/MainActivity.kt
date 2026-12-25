@@ -2,12 +2,15 @@ package uk.co.aaronburt.mapapp
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,67 +21,68 @@ import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import uk.co.aaronburt.mapapp.home.Session
+import uk.co.aaronburt.mapapp.home.SessionStore
 import uk.co.aaronburt.mapapp.home.SignInScreen
 import uk.co.aaronburt.mapapp.home.SignInViewModel
+import uk.co.aaronburt.mapapp.lock.LockScreen
+import uk.co.aaronburt.mapapp.lock.SecurityViewModel
+import uk.co.aaronburt.mapapp.lock.SignOutJob
 import uk.co.aaronburt.mapapp.map.MapPreferences
 import uk.co.aaronburt.mapapp.map.MapScreen
 import uk.co.aaronburt.mapapp.people.LocalMiles
 import uk.co.aaronburt.mapapp.people.PeopleViewModel
 import uk.co.aaronburt.mapapp.settings.SettingsScreen
+import uk.co.aaronburt.mapapp.ui.AppTheme
 
 class MainActivity : ComponentActivity() {
     private val signIn: SignInViewModel by viewModels()
     private val people: PeopleViewModel by viewModels()
+    private val security: SecurityViewModel by viewModels()
+    private val preferences by lazy { MapPreferences(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val preferences = MapPreferences(this)
+        secureRecents()
         setContent {
             val session = signIn.session
-            if (session == null) {
-                SignInScreen(signIn, ::openBrowser)
-            } else {
-                LaunchedEffect(session) {
-                    repeatOnLifecycle(Lifecycle.State.STARTED) { people.watch(session, signIn::signedOut) }
-                }
-                var settings by rememberSaveable { mutableStateOf(false) }
-                var miles by remember { mutableStateOf(preferences.miles) }
-                var hidden by remember { mutableStateOf(preferences.hidden) }
-                val household = people.household?.copy(hidden = hidden)
-                val signOut = {
-                    settings = false
-                    miles = preferences.miles
-                    hidden = emptySet()
-                    preferences.forgetHome()
-                    people.clear()
-                    signIn.signOut()
-                }
-                CompositionLocalProvider(LocalMiles provides miles) {
-                    if (settings) {
-                        SettingsScreen(
-                            preferences = preferences,
-                            session = session,
-                            household = household,
-                            onMiles = {
-                                preferences.miles = it
-                                miles = it
-                            },
-                            onHidden = {
-                                preferences.hidden = it
-                                hidden = it
-                            },
-                            onCertificate = signIn::changeSessionCertificate,
-                            onSignOut = signOut,
-                            onBack = { settings = false },
-                        )
-                    } else {
-                        MapScreen(preferences, household, people.offline, { settings = true }, signOut)
-                    }
-                }
+            when {
+                session == null -> SignInScreen(signIn, ::openBrowser)
+                security.locked -> AppTheme(preferences.theme) { LockScreen(security, ::signOut) }
+                else -> Home(session)
             }
         }
         if (savedInstanceState == null) receive(intent)
+    }
+
+    private fun secureRecents() {
+        val hide = security.lockEnabled
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!hide)
+        } else if (hide) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    override fun onPause() {
+        secureRecents()
+        super.onPause()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val session = signIn.session ?: return
+        if (SessionStore(this).session == null || security.start(session.signedInAt)) signOut()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (signIn.session == null || isChangingConfigurations) return
+        security.leave()
+        SignOutJob.schedule(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -89,6 +93,48 @@ class MainActivity : ComponentActivity() {
     private fun receive(intent: Intent) {
         val reply = intent.data ?: return
         if (reply.scheme == BuildConfig.APPLICATION_ID && reply.host == "auth") signIn.finish(reply)
+    }
+
+    private fun signOut() {
+        preferences.forgetHome()
+        people.clear()
+        security.forget()
+        signIn.signOut()
+    }
+
+    @Composable
+    private fun Home(session: Session) {
+        var settings by rememberSaveable { mutableStateOf(false) }
+        var miles by remember { mutableStateOf(preferences.miles) }
+        var hidden by remember { mutableStateOf(preferences.hidden) }
+        val household = people.household?.copy(hidden = hidden)
+
+        LaunchedEffect(session) {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { people.watch(session, signIn::signedOut) }
+        }
+        CompositionLocalProvider(LocalMiles provides miles) {
+            if (settings) {
+                SettingsScreen(
+                    preferences = preferences,
+                    session = session,
+                    security = security,
+                    household = household,
+                    onMiles = {
+                        preferences.miles = it
+                        miles = it
+                    },
+                    onHidden = {
+                        preferences.hidden = it
+                        hidden = it
+                    },
+                    onCertificate = signIn::changeSessionCertificate,
+                    onSignOut = ::signOut,
+                    onBack = { settings = false },
+                )
+            } else {
+                MapScreen(preferences, household, people.offline, { settings = true }, ::signOut)
+            }
+        }
     }
 
     private fun openBrowser(address: String) {

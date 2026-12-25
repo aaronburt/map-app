@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import uk.co.aaronburt.mapapp.BuildConfig
 import uk.co.aaronburt.mapapp.R
 import uk.co.aaronburt.mapapp.home.Session
+import uk.co.aaronburt.mapapp.lock.SecurityViewModel
 import uk.co.aaronburt.mapapp.map.MapPreferences
 import uk.co.aaronburt.mapapp.map.ThemeSheet
 import uk.co.aaronburt.mapapp.people.Face
@@ -59,6 +60,7 @@ import uk.co.aaronburt.mapapp.ui.AppTheme
 fun SettingsScreen(
     preferences: MapPreferences,
     session: Session,
+    security: SecurityViewModel,
     household: Household?,
     onMiles: (Boolean) -> Unit,
     onHidden: (Set<String>) -> Unit,
@@ -71,23 +73,16 @@ fun SettingsScreen(
     var theme by remember { mutableStateOf(preferences.theme) }
     var picking by rememberSaveable { mutableStateOf(false) }
 
+    var securing by rememberSaveable { mutableStateOf(false) }
+
     BackHandler(onBack = onBack)
     LaunchedEffect(activity) { activity?.reportFullyDrawn() }
 
     AppTheme(theme) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-                    Text(
-                        stringResource(R.string.settings),
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
+        if (securing) {
+            SecurityScreen(security, onSignOut, onBack = { securing = false })
+        } else {
+            Page(R.string.settings, onBack) {
                 Section(R.string.section_map) {
                     Item(stringResource(R.string.map_theme), onClick = { picking = true }) {
                         Text(stringResource(theme.label), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -142,7 +137,7 @@ fun SettingsScreen(
                         ) { Text(stringResource(if (session.certificate == null) R.string.choose else R.string.change)) }
                     }
                     Divider()
-                    Item(stringResource(R.string.sign_out), onClick = onSignOut)
+                    Item(stringResource(R.string.security), onClick = { securing = true })
                 }
                 Section(R.string.section_about) {
                     Item(stringResource(R.string.map_credits), onClick = { uriHandler.openUri("https://www.openstreetmap.org/copyright") })
@@ -165,14 +160,36 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
+internal fun Page(title: Int, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+                Text(
+                    stringResource(title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun Section(title: Int?, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
-        )
+        if (title != null) {
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
+            )
+        }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth(), content = content)
         }
@@ -180,12 +197,12 @@ private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Divider() {
+internal fun Divider() {
     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
-private fun Item(
+internal fun Item(
     title: String,
     detail: String? = null,
     onClick: (() -> Unit)? = null,
