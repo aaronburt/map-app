@@ -11,7 +11,7 @@ if [ -n "$head" ]; then
     --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .name] | unique | .[]')
   if [ "$merged_tree" = "$tested_tree" ]; then
     passed=true
-    for name in "check" "device (29)" "device (36)"; do
+    for name in "apk" "check" "device (29)" "device (36)"; do
       grep -qxF "$name" <<< "$successes" || passed=false
     done
   fi
