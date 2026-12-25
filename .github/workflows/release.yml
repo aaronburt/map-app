@@ -8,11 +8,32 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    outputs:
+      passed: ${{ steps.tested.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/tested.sh | tee -a "$GITHUB_OUTPUT"
+
   checks:
+    needs: gate
+    if: needs.gate.outputs.passed != 'true'
     uses: ./.github/workflows/build.yml
 
   release:
-    needs: checks
+    needs: [gate, checks]
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.gate.outputs.passed == 'true' || needs.checks.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
