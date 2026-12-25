@@ -8,6 +8,7 @@ import android.icu.util.MeasureUnit
 import android.icu.util.ULocale
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -18,8 +19,13 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import uk.co.aaronburt.mapapp.R
 
+val LocalMiles = compositionLocalOf<Boolean?> { null }
+
 @Composable
-fun usesMiles(): Boolean {
+fun usesMiles(): Boolean = LocalMiles.current ?: regionUsesMiles()
+
+@Composable
+private fun regionUsesMiles(): Boolean {
     val locale = LocalConfiguration.current.locales[0]
     return remember(locale) {
         LocaleData.getMeasurementSystem(ULocale.forLocale(locale)) != LocaleData.MeasurementSystem.SI

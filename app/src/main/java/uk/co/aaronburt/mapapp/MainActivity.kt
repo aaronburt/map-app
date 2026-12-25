@@ -8,7 +8,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -16,7 +22,9 @@ import uk.co.aaronburt.mapapp.home.SignInScreen
 import uk.co.aaronburt.mapapp.home.SignInViewModel
 import uk.co.aaronburt.mapapp.map.MapPreferences
 import uk.co.aaronburt.mapapp.map.MapScreen
+import uk.co.aaronburt.mapapp.people.LocalMiles
 import uk.co.aaronburt.mapapp.people.PeopleViewModel
+import uk.co.aaronburt.mapapp.settings.SettingsScreen
 
 class MainActivity : ComponentActivity() {
     private val signIn: SignInViewModel by viewModels()
@@ -34,7 +42,40 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(session) {
                     repeatOnLifecycle(Lifecycle.State.STARTED) { people.watch(session, signIn::signedOut) }
                 }
-                MapScreen(preferences, people.household, people.offline)
+                var settings by rememberSaveable { mutableStateOf(false) }
+                var miles by remember { mutableStateOf(preferences.miles) }
+                var hidden by remember { mutableStateOf(preferences.hidden) }
+                val household = people.household?.copy(hidden = hidden)
+                val signOut = {
+                    settings = false
+                    miles = preferences.miles
+                    hidden = emptySet()
+                    preferences.forgetHome()
+                    people.clear()
+                    signIn.signOut()
+                }
+                CompositionLocalProvider(LocalMiles provides miles) {
+                    if (settings) {
+                        SettingsScreen(
+                            preferences = preferences,
+                            session = session,
+                            household = household,
+                            onMiles = {
+                                preferences.miles = it
+                                miles = it
+                            },
+                            onHidden = {
+                                preferences.hidden = it
+                                hidden = it
+                            },
+                            onCertificate = signIn::changeSessionCertificate,
+                            onSignOut = signOut,
+                            onBack = { settings = false },
+                        )
+                    } else {
+                        MapScreen(preferences, household, people.offline, { settings = true }, signOut)
+                    }
+                }
             }
         }
         if (savedInstanceState == null) receive(intent)

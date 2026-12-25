@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +59,30 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismissWarning() {
         warningFor = null
+    }
+
+    fun signOut() {
+        val ended = session ?: return
+        address = ended.server.toString().removeSuffix("/")
+        certificate = ended.certificate
+        store.session = null
+        store.pending = null
+        session = null
+        error = null
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                HomeAuth(HomeHttp.client(getApplication(), ended.certificate), ended.server).revoke(ended.refreshToken)
+            } catch (_: IOException) {
+            }
+        }
+    }
+
+    fun changeSessionCertificate(alias: String?) {
+        val current = session ?: return
+        if (alias == null) return
+        val updated = current.copy(certificate = alias)
+        store.session = updated
+        session = updated
     }
 
     fun signedOut(@StringRes reason: Int) {

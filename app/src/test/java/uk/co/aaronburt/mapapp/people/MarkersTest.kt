@@ -44,6 +44,14 @@ class MarkersTest {
     }
 
     @Test
+    fun hiddenPeopleAreNotDrawnAndColoursStayPut() {
+        val household = Household(home, listOf(person(1, home), person(2, home)))
+        val hiding = household.copy(hidden = setOf("person.1"))
+        assertEquals(listOf("person.2"), Markers.place(hiding).map { it.person.id })
+        assertEquals(Markers.colors(household), Markers.colors(hiding))
+    }
+
+    @Test
     fun noHouseholdIsAnEmptyMap() {
         assertEquals("""{"type":"FeatureCollection","features":[]}""", Markers.geoJson(null, null, false).toString())
     }

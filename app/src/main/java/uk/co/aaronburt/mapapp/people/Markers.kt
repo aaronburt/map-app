@@ -30,7 +30,7 @@ object Markers {
     fun place(household: Household): List<Marker> {
         val groups = mutableListOf<Pair<Location, MutableList<Person>>>()
         household.home?.let { groups += it to mutableListOf() }
-        household.people.forEach { person ->
+        household.visible.forEach { person ->
             val location = person.location ?: return@forEach
             val group = groups.firstOrNull { it.first.metresTo(location) <= TOGETHER }
             if (group == null) groups += location to mutableListOf(person) else group.second += person

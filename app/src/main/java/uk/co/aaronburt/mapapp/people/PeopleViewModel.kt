@@ -26,6 +26,11 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
     var offline by mutableStateOf(false)
         private set
 
+    fun clear() {
+        household = null
+        offline = false
+    }
+
     suspend fun watch(session: Session, onSignedOut: (Int) -> Unit) {
         var http: OkHttpClient? = null
         var wait = FIRST_RETRY

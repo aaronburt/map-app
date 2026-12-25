@@ -96,7 +96,13 @@ private const val COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MapScreen(preferences: MapPreferences, household: Household?, offline: Boolean) {
+fun MapScreen(
+    preferences: MapPreferences,
+    household: Household?,
+    offline: Boolean,
+    onSettings: () -> Unit,
+    onSignOut: () -> Unit,
+) {
     val mapView = rememberMapView()
     val activity = LocalActivity.current
     var theme by remember { mutableStateOf(preferences.theme) }
@@ -107,7 +113,7 @@ fun MapScreen(preferences: MapPreferences, household: Household?, offline: Boole
     var style by remember { mutableStateOf<Style?>(null) }
     var position by remember { mutableStateOf(preferences.position) }
     var framed by rememberSaveable { mutableStateOf(preferences.hasPosition) }
-    val selected = household?.people?.firstOrNull { it.id == selectedId }
+    val selected = household?.visible?.firstOrNull { it.id == selectedId }
     val sheet = rememberBottomSheetScaffoldState()
     val scope = rememberCoroutineScope()
     val icons = remember(activity) { activity?.let(::MarkerIcons) }
@@ -155,7 +161,7 @@ fun MapScreen(preferences: MapPreferences, household: Household?, offline: Boole
 
     LaunchedEffect(map, household) {
         val ready = map ?: return@LaunchedEffect
-        val places = household?.let { it.people.mapNotNull(Person::location) + listOfNotNull(it.home) }.orEmpty().distinct()
+        val places = household?.let { it.visible.mapNotNull(Person::location) + listOfNotNull(it.home) }.orEmpty().distinct()
         if (framed || places.isEmpty()) return@LaunchedEffect
         framed = true
         ready.moveCamera(
@@ -187,7 +193,7 @@ fun MapScreen(preferences: MapPreferences, household: Household?, offline: Boole
             val drawn = icons ?: return@LaunchedEffect
             val colors = household?.let(Markers::colors).orEmpty()
             ready.addImage(Markers.HOME_ICON, drawn.home(ring, homeColor))
-            household?.people.orEmpty().forEach { person ->
+            household?.visible.orEmpty().forEach { person ->
                 val on = person.id == selectedId
                 ready.addImage(
                     Markers.icon(person, on, offline),
@@ -291,6 +297,11 @@ fun MapScreen(preferences: MapPreferences, household: Household?, offline: Boole
                     preferences.theme = it
                 },
                 onDismiss = { picking = false },
+                onSettings = {
+                    picking = false
+                    onSettings()
+                },
+                onSignOut = onSignOut,
             )
         }
     }
@@ -356,7 +367,13 @@ private fun ZoomButton(symbol: String, description: String, onClick: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ThemeSheet(selected: MapTheme, onSelect: (MapTheme) -> Unit, onDismiss: () -> Unit) {
+fun ThemeSheet(
+    selected: MapTheme,
+    onSelect: (MapTheme) -> Unit,
+    onDismiss: () -> Unit,
+    onSettings: (() -> Unit)? = null,
+    onSignOut: (() -> Unit)? = null,
+) {
     val uriHandler = LocalUriHandler.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.selectableGroup().padding(bottom = 16.dp)) {
@@ -384,10 +401,14 @@ private fun ThemeSheet(selected: MapTheme, onSelect: (MapTheme) -> Unit, onDismi
                     RadioButton(selected = theme == selected, onClick = null)
                 }
             }
-            TextButton(
-                onClick = { uriHandler.openUri(COPYRIGHT_URL) },
-                modifier = Modifier.padding(horizontal = 12.dp),
-            ) { Text(stringResource(R.string.map_credits)) }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                if (onSettings != null) TextButton(onSettings) { Text(stringResource(R.string.settings)) }
+                TextButton(onClick = { uriHandler.openUri(COPYRIGHT_URL) }) { Text(stringResource(R.string.map_credits)) }
+                if (onSignOut != null) TextButton(onSignOut) { Text(stringResource(R.string.sign_out)) }
+            }
         }
     }
 }
