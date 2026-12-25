@@ -90,7 +90,7 @@ jobs:
             --generate-notes \
             --notes "Signing certificate SHA-256: $CERTIFICATE"
 
-  cache:
+  gradle-cache:
     needs: release
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -103,3 +103,25 @@ jobs:
         uses: ./.github/actions/gradle
       - if: steps.gradle.outputs.cache-hit != 'true'
         run: ./gradlew assembleDebug assembleDebugUnitTest assembleRelease lintDebug
+      - if: steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-key }}
+
+  emulator-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [29, 36]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/emulator
+        with:
+          api-level: ${{ matrix.api-level }}

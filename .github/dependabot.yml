@@ -3,8 +3,7 @@ updates:
   - package-ecosystem: github-actions
     directories:
       - /
-      - /.github/actions/gradle
-      - /.github/actions/release-apk
+      - /.github/actions/*
     schedule:
       interval: weekly
     groups:
