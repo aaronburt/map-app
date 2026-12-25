@@ -58,4 +58,22 @@
     <string name="miles">miles</string>
     <string name="address">Address</string>
     <string name="version">Version %1$s</string>
+    <string name="security">Security</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_detail">Fingerprint, face or PIN</string>
+    <string name="app_lock_unavailable">Set a screen lock on your phone first</string>
+    <string name="lock_after">Lock after</string>
+    <string name="immediately">Immediately</string>
+    <string name="sign_out_automatically">Sign out automatically</string>
+    <string name="never">Never</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlock_title">Unlock MapApp</string>
+    <plurals name="minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="after_days_unused">
+        <item quantity="one">After %1$d day unused</item>
+        <item quantity="other">After %1$d days unused</item>
+    </plurals>
 </resources>
