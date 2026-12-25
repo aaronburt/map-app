@@ -98,7 +98,7 @@ fun PeopleList(household: Household?, offline: Boolean, modifier: Modifier = Mod
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) { PersonDetails(person, household, offline) }
+            ) { household?.let { PersonDetails(person, it, offline) } }
         }
         item { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
     }
