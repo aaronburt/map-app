@@ -74,6 +74,7 @@ fun SettingsScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
 
     var securing by rememberSaveable { mutableStateOf(false) }
+    var serving by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(onBack = onBack)
     LaunchedEffect(activity) { activity?.reportFullyDrawn() }
@@ -81,6 +82,8 @@ fun SettingsScreen(
     AppTheme(theme) {
         if (securing) {
             SecurityScreen(security, onSignOut, onBack = { securing = false })
+        } else if (serving) {
+            MapServerScreen(preferences, onBack = { serving = false })
         } else {
             Page(R.string.settings, onBack) {
                 Section(R.string.section_map) {
@@ -89,6 +92,8 @@ fun SettingsScreen(
                     }
                     Divider()
                     Item(stringResource(R.string.distances)) { Units(usesMiles(), onMiles) }
+                    Divider()
+                    Item(stringResource(R.string.map_server), onClick = { serving = true })
                 }
                 if (household != null && household.people.isNotEmpty()) {
                     Section(R.string.section_show) {

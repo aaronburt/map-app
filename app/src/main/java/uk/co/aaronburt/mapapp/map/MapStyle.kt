@@ -26,15 +26,15 @@ object MapStyle {
         "golf_course", "playground", "cemetery", "scrub", "heath", "grassland",
     )
 
-    fun json(theme: MapTheme): String = style(theme).toString()
+    fun json(theme: MapTheme, tiles: String = TILEJSON): String = style(theme, tiles).toString()
 
-    fun style(theme: MapTheme): JsonObject = buildJsonObject {
+    fun style(theme: MapTheme, tiles: String = TILEJSON): JsonObject = buildJsonObject {
         put("version", 8)
         put("glyphs", GLYPHS)
         putJsonObject("sources") {
             putJsonObject(SOURCE) {
                 put("type", "vector")
-                put("url", TILEJSON)
+                put("url", tiles)
             }
             putJsonObject(PEOPLE) {
                 put("type", "geojson")

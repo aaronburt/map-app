@@ -76,4 +76,22 @@
         <item quantity="one">After %1$d day</item>
         <item quantity="other">After %1$d days</item>
     </plurals>
+    <string name="map_server">Map server</string>
+    <string name="openstreetmap">OpenStreetMap</string>
+    <string name="standard">Default</string>
+    <string name="own_server">Your own server</string>
+    <string name="needs_shortbread">Needs Shortbread tiles</string>
+    <string name="server_address">Server address</string>
+    <string name="credit_on_map">Credit on map</string>
+    <string name="optional">Optional</string>
+    <string name="test">Test</string>
+    <string name="connected">Connected</string>
+    <string name="unreachable">Couldn’t connect</string>
+    <string name="not_shortbread">This isn’t a Shortbread map</string>
+    <string name="server_sees">This server sees which areas you view.</string>
+    <string name="saved_map">Saved map</string>
+    <string name="space_used">Space used</string>
+    <string name="clear">Clear</string>
+    <string name="size_limit">Size limit</string>
+    <string name="megabytes">%1$d MB</string>
 </resources>

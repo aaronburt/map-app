@@ -5,6 +5,9 @@
             android:name=".MapPreviewActivity"
             android:exported="true" />
         <activity
+            android:name=".MapServerPreviewActivity"
+            android:exported="true" />
+        <activity
             android:name=".SettingsPreviewActivity"
             android:exported="true" />
     </application>
