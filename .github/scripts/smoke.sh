@@ -18,8 +18,10 @@ adb shell am start -W -n "$package/.MainActivity"
 started=$SECONDS
 
 drawn=true
-timeout 90 grep -m1 "Fully drawn $package" < <(exec adb logcat -s ActivityTaskManager:I 2>/dev/null) || drawn=false
-kill $! 2>/dev/null || true
+exec 3< <(exec adb logcat -s ActivityTaskManager:I 2>/dev/null)
+reader=$!
+timeout 90 grep -m1 "Fully drawn $package" <&3 || drawn=false
+kill "$reader" 2>/dev/null || true
 echo "::notice::Emulator up for ${uptime}s, waited ${waited}s for the APK, started in $((started - waited))s, map drawn: $drawn after $((SECONDS - started))s"
 
 sleep 1
