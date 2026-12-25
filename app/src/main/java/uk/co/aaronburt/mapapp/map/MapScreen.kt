@@ -1,6 +1,7 @@
 package uk.co.aaronburt.mapapp.map
 
 import android.view.MotionEvent
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -51,6 +52,7 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import uk.co.aaronburt.mapapp.R
 import uk.co.aaronburt.mapapp.ui.AppTheme
@@ -65,6 +67,15 @@ fun MapScreen(preferences: MapPreferences) {
     var picking by rememberSaveable { mutableStateOf(false) }
     var showCredit by rememberSaveable { mutableStateOf(true) }
     val mapView = rememberMapView()
+    val activity = LocalActivity.current
+
+    DisposableEffect(mapView, activity) {
+        val listener = MapView.OnDidBecomeIdleListener {
+            if (map?.style?.isFullyLoaded == true) activity?.reportFullyDrawn()
+        }
+        mapView.addOnDidBecomeIdleListener(listener)
+        onDispose { mapView.removeOnDidBecomeIdleListener(listener) }
+    }
 
     DisposableEffect(mapView) {
         mapView.getMapAsync { ready ->

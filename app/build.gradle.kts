@@ -3,9 +3,6 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-val keystorePath = providers.environmentVariable("SIGNING_KEYSTORE_FILE").orNull
-val keystorePassword = providers.environmentVariable("SIGNING_PASSWORD").orNull
-
 android {
     namespace = "uk.co.aaronburt.mapapp"
     compileSdk {
@@ -22,20 +19,9 @@ android {
         versionName = providers.environmentVariable("VERSION_NAME").getOrElse("0.0")
     }
 
-    signingConfigs {
-        if (keystorePath != null) {
-            create("release") {
-                storeFile = file(keystorePath)
-                storePassword = keystorePassword
-                keyAlias = "mapapp"
-                keyPassword = keystorePassword
-            }
-        }
-    }
-
     buildTypes {
-        release {
-            signingConfig = signingConfigs.findByName("release")
+        debug {
+            providers.gradleProperty("abi").orNull?.let { ndk { abiFilters += it } }
         }
     }
 
@@ -52,6 +38,7 @@ android {
     lint {
         abortOnError = true
         checkDependencies = true
+        checkReleaseBuilds = false
     }
 }
 
