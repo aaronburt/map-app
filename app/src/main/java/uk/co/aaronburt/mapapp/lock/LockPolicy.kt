@@ -9,6 +9,8 @@ object LockPolicy {
 
     fun lockDue(leftAt: Long?, now: Long, minutes: Int): Boolean = leftAt != null && now - leftAt >= minutes * MINUTE
 
-    fun signOutDue(lastUsed: Long?, now: Long, days: Int): Boolean =
-        days > 0 && lastUsed != null && now - lastUsed >= days * DAY
+    fun signOutAt(signedInAt: Long, days: Int): Long? = if (days > 0) signedInAt + days * DAY else null
+
+    fun signOutDue(signedInAt: Long, now: Long, days: Int): Boolean =
+        signOutAt(signedInAt, days)?.let { now >= it } ?: false
 }

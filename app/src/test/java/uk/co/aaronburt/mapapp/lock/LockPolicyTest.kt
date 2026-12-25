@@ -1,6 +1,8 @@
 package uk.co.aaronburt.mapapp.lock
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,11 +16,12 @@ class LockPolicyTest {
     }
 
     @Test
-    fun signsOutOnlyWhenAskedAndUnused() {
+    fun signsOutOnlyWhenAskedAndTheTimeIsUp() {
         val day = 86_400_000L
         assertFalse(LockPolicy.signOutDue(0, 1000 * day, 0))
-        assertFalse(LockPolicy.signOutDue(null, 1000 * day, 1))
         assertFalse(LockPolicy.signOutDue(0, 7 * day - 1, 7))
         assertTrue(LockPolicy.signOutDue(0, 7 * day, 7))
+        assertEquals(day + 5, LockPolicy.signOutAt(5, 1))
+        assertNull(LockPolicy.signOutAt(5, 0))
     }
 }

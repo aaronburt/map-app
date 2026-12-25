@@ -5,7 +5,12 @@ import androidx.core.content.edit
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-data class Session(val server: HttpUrl, val certificate: String?, val refreshToken: String)
+data class Session(
+    val server: HttpUrl,
+    val certificate: String?,
+    val refreshToken: String,
+    val signedInAt: Long = System.currentTimeMillis(),
+)
 
 data class PendingSignIn(val server: HttpUrl, val certificate: String?, val state: String)
 
@@ -16,12 +21,14 @@ class SessionStore(context: Context) {
         get() {
             val server = store.getString("server", null)?.toHttpUrlOrNull() ?: return null
             val token = store.getString("token", null)?.let(Vault::open) ?: return null
-            return Session(server, store.getString("certificate", null), token)
+            if (!store.contains("signed_in_at")) store.edit { putLong("signed_in_at", System.currentTimeMillis()) }
+            return Session(server, store.getString("certificate", null), token, store.getLong("signed_in_at", 0))
         }
         set(value) = store.edit {
             putString("server", value?.server?.toString())
             putString("certificate", value?.certificate)
             putString("token", value?.refreshToken?.let(Vault::seal))
+            if (value == null) remove("signed_in_at") else putLong("signed_in_at", value.signedInAt)
         }
 
     var pending: PendingSignIn?

@@ -22,10 +22,12 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import uk.co.aaronburt.mapapp.home.Session
+import uk.co.aaronburt.mapapp.home.SessionStore
 import uk.co.aaronburt.mapapp.home.SignInScreen
 import uk.co.aaronburt.mapapp.home.SignInViewModel
 import uk.co.aaronburt.mapapp.lock.LockScreen
 import uk.co.aaronburt.mapapp.lock.SecurityViewModel
+import uk.co.aaronburt.mapapp.lock.SignOutJob
 import uk.co.aaronburt.mapapp.map.MapPreferences
 import uk.co.aaronburt.mapapp.map.MapScreen
 import uk.co.aaronburt.mapapp.people.LocalMiles
@@ -72,13 +74,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (signIn.session == null) return
-        if (security.start()) signOut() else security.used()
+        val session = signIn.session ?: return
+        if (SessionStore(this).session == null || security.start(session.signedInAt)) signOut()
     }
 
     override fun onStop() {
         super.onStop()
-        if (signIn.session != null && !isChangingConfigurations) security.leave()
+        if (signIn.session == null || isChangingConfigurations) return
+        security.leave()
+        SignOutJob.schedule(this)
     }
 
     override fun onNewIntent(intent: Intent) {

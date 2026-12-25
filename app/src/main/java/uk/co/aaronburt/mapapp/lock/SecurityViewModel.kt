@@ -20,7 +20,7 @@ class SecurityViewModel(application: Application) : AndroidViewModel(application
         private set
     var lockMinutes by mutableIntStateOf(store.getInt("lock_minutes", 0))
         private set
-    var signOutDays by mutableIntStateOf(store.getInt("sign_out_days", 0))
+    var signOutDays by mutableIntStateOf(signOutDays(application))
         private set
     var locked by mutableStateOf(lockEnabled && canLock())
         private set
@@ -41,6 +41,7 @@ class SecurityViewModel(application: Application) : AndroidViewModel(application
     fun chooseSignOutDays(days: Int) {
         signOutDays = days
         store.edit { putInt("sign_out_days", days) }
+        SignOutJob.schedule(getApplication())
     }
 
     fun unlock() {
@@ -48,27 +49,26 @@ class SecurityViewModel(application: Application) : AndroidViewModel(application
         leftAt = null
     }
 
-    fun start(): Boolean {
-        val lastUsed = if (store.contains("last_used")) store.getLong("last_used", 0) else null
-        if (LockPolicy.signOutDue(lastUsed, System.currentTimeMillis(), signOutDays)) return true
+    fun start(signedInAt: Long): Boolean {
+        if (LockPolicy.signOutDue(signedInAt, System.currentTimeMillis(), signOutDays)) return true
         if (lockEnabled && canLock() && LockPolicy.lockDue(leftAt, SystemClock.elapsedRealtime(), lockMinutes)) locked = true
         if (!canLock()) locked = false
         leftAt = null
         return false
     }
 
-    fun used() {
-        store.edit { putLong("last_used", System.currentTimeMillis()) }
-    }
-
     fun leave() {
-        used()
         if (!locked && !authenticating) leftAt = SystemClock.elapsedRealtime()
     }
 
     fun forget() {
         locked = false
         leftAt = null
-        store.edit { remove("last_used") }
+        SignOutJob.cancel(getApplication())
+    }
+
+    companion object {
+        fun signOutDays(context: Context): Int =
+            context.getSharedPreferences("security", Context.MODE_PRIVATE).getInt("sign_out_days", 0)
     }
 }

@@ -92,4 +92,4 @@ private fun lockText(minutes: Int): String =
 
 @Composable
 private fun signOutText(days: Int): String =
-    if (days == 0) stringResource(R.string.never) else pluralStringResource(R.plurals.after_days_unused, days, days)
+    if (days == 0) stringResource(R.string.never) else pluralStringResource(R.plurals.after_days, days, days)
