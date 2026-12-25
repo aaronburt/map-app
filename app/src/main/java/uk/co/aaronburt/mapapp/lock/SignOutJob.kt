@@ -12,6 +12,7 @@ import uk.co.aaronburt.mapapp.home.HomeAuth
 import uk.co.aaronburt.mapapp.home.HomeHttp
 import uk.co.aaronburt.mapapp.home.SessionStore
 import uk.co.aaronburt.mapapp.map.MapPreferences
+import uk.co.aaronburt.mapapp.people.HouseholdCache
 
 class SignOutJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
@@ -32,6 +33,7 @@ class SignOutJob : JobService() {
             if (revoked && store.session?.refreshToken == session.refreshToken) {
                 store.session = null
                 MapPreferences(this).forgetHome()
+                HouseholdCache(this).clear()
             }
             jobFinished(params, !revoked)
         }

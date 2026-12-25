@@ -39,7 +39,12 @@ data class Person(
     val isHome: Boolean get() = state == "home"
 }
 
-data class Household(val home: Location?, val people: List<Person>, val hidden: Set<String> = emptySet()) {
+data class Household(
+    val home: Location?,
+    val people: List<Person>,
+    val hidden: Set<String> = emptySet(),
+    val stale: Boolean = false,
+) {
     val visible: List<Person> get() = people.filterNot { it.id in hidden }
 }
 
