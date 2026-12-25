@@ -13,6 +13,8 @@ import okhttp3.Request
 
 class SignInRejected(val status: Int) : IOException("Rejected with status $status")
 
+class SignInExpired : IOException("Signed out by the server")
+
 class HomeAuth(private val http: OkHttpClient, private val server: HttpUrl) {
     fun authorizeUrl(state: String): HttpUrl = server.newBuilder()
         .addPathSegments("auth/authorize")
@@ -29,16 +31,26 @@ class HomeAuth(private val http: OkHttpClient, private val server: HttpUrl) {
         "client_id" to CLIENT_ID,
     ).text("refresh_token")
 
+    fun refresh(refreshToken: String): String = post(
+        "auth/token",
+        "grant_type" to "refresh_token",
+        "refresh_token" to refreshToken,
+        "client_id" to CLIENT_ID,
+    ).text("access_token")
+
     private fun post(path: String, vararg fields: Pair<String, String>): JsonObject {
         val form = FormBody.Builder().apply { fields.forEach { (name, value) -> add(name, value) } }.build()
         val request = Request.Builder().url(server.newBuilder().addPathSegments(path).build()).post(form).build()
         return http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw SignInRejected(response.code)
-            try {
+            val reply = try {
                 Json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
             } catch (error: IllegalArgumentException) {
+                if (!response.isSuccessful) throw SignInRejected(response.code)
                 throw IOException("Unexpected reply", error)
             }
+            if ((reply["error"] as? JsonPrimitive)?.contentOrNull == "invalid_grant") throw SignInExpired()
+            if (!response.isSuccessful) throw SignInRejected(response.code)
+            reply
         }
     }
 

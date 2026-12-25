@@ -1,0 +1,148 @@
+package uk.co.aaronburt.mapapp.people
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import uk.co.aaronburt.mapapp.R
+import uk.co.aaronburt.mapapp.ui.toComposeColor
+
+private const val FACES = 5
+
+@Composable
+fun PeopleHeader(household: Household?, expanded: Boolean, onToggle: () -> Unit) {
+    val state = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .semantics { stateDescription = state }
+            .height(50.dp)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(stringResource(R.string.people), style = MaterialTheme.typography.titleLarge)
+        if (household != null) {
+            val colors = Markers.colors(household)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy((-8).dp),
+                modifier = Modifier.alpha(if (expanded) 0f else 1f).clearAndSetSemantics {},
+            ) {
+                household.people.take(FACES).forEach { person ->
+                    Box(Modifier.background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp)) {
+                        Face(person, colors.getValue(person.id), 30.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PeopleList(household: Household?, offline: Boolean, modifier: Modifier = Modifier, onSelect: (Person) -> Unit) {
+    LazyColumn(modifier) {
+        val people = household?.people.orEmpty()
+        if (household != null && people.isEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.no_people),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+        }
+        items(people, key = Person::id) { person ->
+            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelect(person) }
+                    .heightIn(min = 68.dp)
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) { household?.let { PersonDetails(person, it, offline) } }
+        }
+        item { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
+    }
+}
+
+@Composable
+fun PersonCard(person: Person, household: Household, offline: Boolean, modifier: Modifier = Modifier, onClose: () -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            PersonDetails(person, household, offline)
+            IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.PersonDetails(person: Person, household: Household, offline: Boolean) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Face(person, Markers.colors(household).getValue(person.id), 42.dp)
+    Column(Modifier.weight(1f)) {
+        Text(person.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(placeText(person), style = MaterialTheme.typography.bodyMedium, color = quiet)
+        if (offline) Text(lastUpdatedText(person.updated), style = MaterialTheme.typography.bodySmall, color = quiet)
+    }
+    Column(horizontalAlignment = Alignment.End) {
+        homeDistanceText(person, household.home)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        if (!offline) Text(agoText(person.updated), style = MaterialTheme.typography.bodySmall, color = quiet)
+    }
+}
+
+@Composable
+private fun Face(person: Person, color: String, size: Dp) {
+    Box(
+        modifier = Modifier.size(size).background(color.toComposeColor(), CircleShape).clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(person.initial, color = Color.White, fontSize = if (size > 40.dp) 18.sp else 14.sp)
+    }
+}

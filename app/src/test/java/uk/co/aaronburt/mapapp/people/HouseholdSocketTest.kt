@@ -1,0 +1,85 @@
+package uk.co.aaronburt.mapapp.people
+
+import java.io.IOException
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+
+class HouseholdSocketTest {
+    @get:Rule
+    val server = MockWebServer()
+
+    private val received = LinkedBlockingQueue<String>()
+
+    private fun serve(vararg replies: String) {
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+                private val remaining = ArrayDeque(replies.toList())
+
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send("""{"type":"auth_required"}""")
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    received += text
+                    remaining.removeFirstOrNull()?.lines()?.forEach(webSocket::send)
+                }
+            }),
+        )
+    }
+
+    private fun <T> run(block: suspend () -> T): T = runBlocking { withTimeout(10_000) { block() } }
+
+    private fun next() = received.poll(5, TimeUnit.SECONDS)
+
+    @Test
+    fun followsPeopleOnly() {
+        serve(
+            """{"type":"auth_ok"}""",
+            """{"id":1,"type":"result","success":true,"result":[{"entity_id":"light.a"},{"entity_id":"person.a"}]}""",
+            """{"id":2,"type":"result","success":true,"result":null}
+{"id":2,"type":"event","event":{"a":{"person.a":{"s":"home","a":{"friendly_name":"Ada"},"lc":1}}}}""",
+        )
+        val household = run { HouseholdSocket(OkHttpClient(), server.url("/")).watch("secret").first() }
+        assertEquals(listOf("Ada"), household.people.map { it.name })
+        assertEquals("/api/websocket", server.takeRequest().path)
+        assertEquals("""{"type":"auth","access_token":"secret"}""", next())
+        assertEquals("""{"id":1,"type":"get_states"}""", next())
+        assertEquals("""{"id":2,"type":"subscribe_entities","entity_ids":["person.a","zone.home"]}""", next())
+    }
+
+    @Test
+    fun failsWhenRefusedOrConfused() {
+        listOf(
+            """{"type":"auth_invalid","message":"no"}""",
+            "not json",
+            """{"id":1,"type":"result","success":false,"error":{}}""",
+        ).forEach {
+            serve(it)
+            assertThrows(it, IOException::class.java) {
+                run { HouseholdSocket(OkHttpClient(), server.url("/")).watch("secret").collect() }
+            }
+        }
+    }
+
+    @Test
+    fun failsWhenTheServerIsNotHomeAssistant() {
+        server.enqueue(MockResponse().setBody("hello"))
+        assertThrows(IOException::class.java) {
+            run { HouseholdSocket(OkHttpClient(), server.url("/")).watch("secret").collect() }
+        }
+    }
+}
