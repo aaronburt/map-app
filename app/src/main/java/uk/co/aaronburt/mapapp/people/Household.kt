@@ -39,7 +39,9 @@ data class Person(
     val isHome: Boolean get() = state == "home"
 }
 
-data class Household(val home: Location?, val people: List<Person>)
+data class Household(val home: Location?, val people: List<Person>, val hidden: Set<String> = emptySet()) {
+    val visible: List<Person> get() = people.filterNot { it.id in hidden }
+}
 
 class Entities {
     private class Entity(val state: String, val attributes: Map<String, JsonElement>, val updated: Double)

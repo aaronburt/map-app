@@ -65,7 +65,7 @@ fun PeopleHeader(household: Household?, expanded: Boolean, onToggle: () -> Unit)
                 horizontalArrangement = Arrangement.spacedBy((-8).dp),
                 modifier = Modifier.alpha(if (expanded) 0f else 1f).clearAndSetSemantics {},
             ) {
-                household.people.take(FACES).forEach { person ->
+                household.visible.take(FACES).forEach { person ->
                     Box(Modifier.background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp)) {
                         Face(person, colors.getValue(person.id), 30.dp)
                     }
@@ -78,8 +78,8 @@ fun PeopleHeader(household: Household?, expanded: Boolean, onToggle: () -> Unit)
 @Composable
 fun PeopleList(household: Household?, offline: Boolean, modifier: Modifier = Modifier, onSelect: (Person) -> Unit) {
     LazyColumn(modifier) {
-        val people = household?.people.orEmpty()
-        if (household != null && people.isEmpty()) {
+        val people = household?.visible.orEmpty()
+        if (household != null && household.people.isEmpty()) {
             item {
                 Text(
                     stringResource(R.string.no_people),
@@ -138,7 +138,7 @@ private fun RowScope.PersonDetails(person: Person, household: Household, offline
 }
 
 @Composable
-private fun Face(person: Person, color: String, size: Dp) {
+internal fun Face(person: Person, color: String, size: Dp) {
     Box(
         modifier = Modifier.size(size).background(color.toComposeColor(), CircleShape).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,

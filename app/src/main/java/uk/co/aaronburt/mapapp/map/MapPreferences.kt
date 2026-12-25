@@ -12,6 +12,21 @@ class MapPreferences(context: Context) {
         get() = MapTheme.fromId(store.getString("theme", null))
         set(value) = store.edit { putString("theme", value.id) }
 
+    var miles: Boolean?
+        get() = if (store.contains("miles")) store.getBoolean("miles", false) else null
+        set(value) = store.edit { if (value == null) remove("miles") else putBoolean("miles", value) }
+
+    var hidden: Set<String>
+        get() = store.getStringSet("hidden", null).orEmpty()
+        set(value) = store.edit { putStringSet("hidden", value) }
+
+    fun forgetHome() = store.edit {
+        remove("latitude")
+        remove("longitude")
+        remove("zoom")
+        remove("hidden")
+    }
+
     val hasPosition: Boolean get() = store.contains("zoom")
 
     var position: MapPosition

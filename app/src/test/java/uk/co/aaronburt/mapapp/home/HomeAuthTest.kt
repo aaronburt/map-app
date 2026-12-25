@@ -52,6 +52,15 @@ class HomeAuthTest {
     }
 
     @Test
+    fun revokesTheRefreshToken() {
+        server.enqueue(MockResponse())
+        auth.revoke("r")
+        val request = server.takeRequest()
+        assertEquals("/auth/revoke", request.path)
+        assertEquals("token=r", request.body.readUtf8())
+    }
+
+    @Test
     fun reportsRejection() {
         server.enqueue(MockResponse().setResponseCode(400).setBody("{}"))
         assertEquals(400, assertThrows(SignInRejected::class.java) { auth.exchange("x") }.status)

@@ -38,6 +38,14 @@ class HomeAuth(private val http: OkHttpClient, private val server: HttpUrl) {
         "client_id" to CLIENT_ID,
     ).text("access_token")
 
+    fun revoke(refreshToken: String) {
+        val form = FormBody.Builder().add("token", refreshToken).build()
+        val request = Request.Builder().url(server.newBuilder().addPathSegments("auth/revoke").build()).post(form).build()
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw SignInRejected(response.code)
+        }
+    }
+
     private fun post(path: String, vararg fields: Pair<String, String>): JsonObject {
         val form = FormBody.Builder().apply { fields.forEach { (name, value) -> add(name, value) } }.build()
         val request = Request.Builder().url(server.newBuilder().addPathSegments(path).build()).post(form).build()
