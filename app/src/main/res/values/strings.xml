@@ -53,8 +53,8 @@
     <string name="section_home_assistant">Home Assistant</string>
     <string name="section_about">About</string>
     <string name="distances">Distances</string>
-    <string name="kilometres">km</string>
-    <string name="miles">miles</string>
+    <string name="kilometres">m / km</string>
+    <string name="miles">ft / mi</string>
     <string name="address">Address</string>
     <string name="version">Version %1$s</string>
     <string name="security">Security</string>
