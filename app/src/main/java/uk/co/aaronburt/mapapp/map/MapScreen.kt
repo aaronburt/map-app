@@ -90,6 +90,7 @@ private const val STREET_ZOOM = 14.0
 private const val CLOSEST_FRAME = 16.0
 private const val FRAME_PADDING = 72
 private val PEEK = 66.dp
+private val EDGE = 10.dp
 private val LIST_HEIGHT = 360.dp
 private const val COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
@@ -235,7 +236,7 @@ fun MapScreen(
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
-                Box(Modifier.fillMaxSize().padding(bars).consumeWindowInsets(bars).safeDrawingPadding().padding(16.dp)) {
+                Box(Modifier.fillMaxSize().padding(bars).consumeWindowInsets(bars).safeDrawingPadding().padding(EDGE)) {
                     AnimatedVisibility(
                         visible = showCredit,
                         enter = fadeIn(),
@@ -251,7 +252,7 @@ fun MapScreen(
                     ) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
                     if (offline) OfflineChip(Modifier.align(Alignment.TopCenter).padding(top = 68.dp))
                     Column(
-                        modifier = Modifier.align(Alignment.BottomCenter),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Row(
