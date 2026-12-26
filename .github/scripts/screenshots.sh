@@ -73,6 +73,7 @@ if found:
   capture check-swiped
 )
 
+adb logcat -d | grep -iE "mbgl|maplibre|glyph|symbol" | tail -80 || true
 adb logcat -d | grep -E "FATAL EXCEPTION|Mbgl.*(Failed to load|error loading)" && exit 1
 python3 - "$out" <<'PY'
 import pathlib
