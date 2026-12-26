@@ -66,7 +66,7 @@ fun SettingsScreen(
     household: Household?,
     onMiles: (Boolean) -> Unit,
     onAppearance: (Appearance) -> Unit,
-    onHidden: (Set<String>) -> Unit,
+    onShow: (Household) -> Unit,
     onCertificate: (String?) -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
@@ -109,12 +109,12 @@ fun SettingsScreen(
                         val colors = Markers.colors(household)
                         household.people.forEachIndexed { index, person ->
                             if (index > 0) Divider()
-                            val shown = person.id !in household.hidden
+                            val shown = household.isShown(person)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .toggleable(shown, role = Role.Switch) {
-                                        onHidden(if (it) household.hidden - person.id else household.hidden + person.id)
+                                        onShow(household.choosing(person, it))
                                     }
                                     .heightIn(min = 56.dp)
                                     .padding(horizontal = 16.dp),

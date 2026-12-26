@@ -75,6 +75,15 @@ class EntitiesTest {
     }
 
     @Test
+    fun hidesPeopleWithoutALocationUntilAsked() {
+        val household = apply("""{"a":{"person.a":{"s":"not_home","a":{},"lc":1}}}""")
+        val person = household.people.single()
+        assertEquals(emptyList<Person>(), household.visible)
+        assertEquals(listOf(person), household.choosing(person, true).visible)
+        assertEquals(emptyList<Person>(), household.choosing(person, true).choosing(person, false).visible)
+    }
+
+    @Test
     fun removesPeople() {
         apply(start)
         assertEquals(listOf("June"), apply("""{"r":["person.theo"]}""").people.map { it.name })

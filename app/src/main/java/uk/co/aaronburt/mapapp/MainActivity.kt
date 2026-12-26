@@ -124,7 +124,8 @@ class MainActivity : ComponentActivity() {
         var settings by rememberSaveable { mutableStateOf(false) }
         var miles by remember { mutableStateOf(preferences.miles) }
         var hidden by remember { mutableStateOf(preferences.hidden) }
-        val household = people.household?.copy(hidden = hidden)
+        var shown by remember { mutableStateOf(preferences.shown) }
+        val household = people.household?.copy(hidden = hidden, shown = shown)
 
         LaunchedEffect(session) {
             repeatOnLifecycle(Lifecycle.State.STARTED) { people.watch(session, signIn::signedOut) }
@@ -146,9 +147,11 @@ class MainActivity : ComponentActivity() {
                         miles = it
                     },
                     onAppearance = onAppearance,
-                    onHidden = {
-                        preferences.hidden = it
-                        hidden = it
+                    onShow = {
+                        preferences.hidden = it.hidden
+                        preferences.shown = it.shown
+                        hidden = it.hidden
+                        shown = it.shown
                     },
                     onCertificate = signIn::changeSessionCertificate,
                     onSignOut = ::signOut,

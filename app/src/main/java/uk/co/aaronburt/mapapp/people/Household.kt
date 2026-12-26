@@ -47,8 +47,16 @@ data class Household(
     val people: List<Person>,
     val hidden: Set<String> = emptySet(),
     val stale: Boolean = false,
+    val shown: Set<String> = emptySet(),
 ) {
-    val visible: List<Person> get() = people.filterNot { it.id in hidden }
+    val visible: List<Person> get() = people.filter(::isShown)
+
+    fun isShown(person: Person): Boolean = person.id !in hidden && (person.location != null || person.id in shown)
+
+    fun choosing(person: Person, show: Boolean): Household = copy(
+        hidden = if (show) hidden - person.id else hidden + person.id,
+        shown = if (show && person.location == null) shown + person.id else shown - person.id,
+    )
 }
 
 class Entities {

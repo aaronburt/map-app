@@ -51,11 +51,16 @@ class MapPreferences(context: Context) {
         get() = store.getStringSet("hidden", null).orEmpty()
         set(value) = store.edit { putStringSet("hidden", value) }
 
+    var shown: Set<String>
+        get() = store.getStringSet("shown", null).orEmpty()
+        set(value) = store.edit { putStringSet("shown", value) }
+
     fun forgetHome() = store.edit {
         remove("latitude")
         remove("longitude")
         remove("zoom")
         remove("hidden")
+        remove("shown")
     }
 
     val hasPosition: Boolean get() = store.contains("zoom")
