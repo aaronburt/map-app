@@ -23,6 +23,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref }}
       - uses: ./.github/actions/gradle
+      - run: sudo apt-get update -q && sudo apt-get install -yq imagemagick
       - run: ./gradlew assembleDebug -Pabi=x86_64
       - uses: ./.github/actions/emulator
         with:
