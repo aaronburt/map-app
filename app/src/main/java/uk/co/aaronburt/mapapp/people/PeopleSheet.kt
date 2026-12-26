@@ -1,11 +1,8 @@
 package uk.co.aaronburt.mapapp.people
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -233,35 +230,7 @@ fun PersonCard(
                 PersonDetails(person, household, offline)
                 IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
             }
-            Chips(person.extras)
         }
-    }
-}
-
-@Composable
-private fun Chips(extras: Extras) {
-    if (extras.battery == null && extras.activity == null) return
-    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        extras.battery?.let {
-            val icon = if (extras.charging) R.drawable.ic_bolt else R.drawable.ic_battery
-            val label = if (extras.charging) R.string.charging else R.string.battery
-            Chip(icon, label, stringResource(R.string.percent, it))
-        }
-        extras.activity?.let { Chip(R.drawable.ic_walk, R.string.activity, it) }
-    }
-}
-
-@Composable
-private fun Chip(@DrawableRes icon: Int, @StringRes label: Int, text: String) {
-    Row(
-        modifier = Modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(painterResource(icon), stringResource(label), Modifier.size(16.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -271,7 +240,13 @@ private fun RowScope.PersonDetails(person: Person, household: Household, offline
     Face(person, Markers.colors(household).getValue(person.id), 42.dp)
     Column(Modifier.weight(1f)) {
         Text(person.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(placeText(person), style = MaterialTheme.typography.bodyMedium, color = quiet)
+        Text(
+            placeText(person),
+            style = MaterialTheme.typography.bodyMedium,
+            color = quiet,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (offline) Text(lastUpdatedText(person.updated), style = MaterialTheme.typography.bodySmall, color = quiet)
     }
     Column(horizontalAlignment = Alignment.End) {
