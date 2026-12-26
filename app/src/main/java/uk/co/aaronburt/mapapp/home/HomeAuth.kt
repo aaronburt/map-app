@@ -2,6 +2,7 @@ package uk.co.aaronburt.mapapp.home
 
 import java.io.IOException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -12,6 +13,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class SignInRejected(val status: Int, val reason: String? = null) : IOException("Rejected with status $status")
+
+class NotHomeAssistant : IOException("Not Home Assistant")
 
 class SignInExpired : IOException("Signed out by the server")
 
@@ -28,6 +31,12 @@ class HomeAuth(private val http: OkHttpClient, private val server: HttpUrl) {
         val request = Request.Builder().url(server.newBuilder().addPathSegments("auth/providers").build()).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw SignInRejected(response.code)
+            val reply = try {
+                Json.parseToJsonElement(response.body?.string().orEmpty())
+            } catch (_: IllegalArgumentException) {
+                throw NotHomeAssistant()
+            }
+            if (reply !is JsonArray && (reply as? JsonObject)?.containsKey("providers") != true) throw NotHomeAssistant()
         }
     }
 

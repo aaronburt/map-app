@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
@@ -124,7 +126,7 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             } catch (failure: IOException) {
-                error = SignInError.of(failure, pending.certificate != null)
+                error = explain(failure, pending.server, pending.certificate)
             } catch (failure: GeneralSecurityException) {
                 error = SignInError(R.string.sign_in_failed, failure.message)
             } finally {
@@ -149,11 +151,22 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
                 awaitingBrowser = true
                 open(url)
             } catch (failure: IOException) {
-                error = SignInError.of(failure, chosen != null)
+                error = explain(failure, server, chosen)
             } finally {
                 busy = false
             }
         }
+    }
+
+    private suspend fun explain(failure: IOException, server: HttpUrl, certificate: String?): SignInError {
+        val addresses = withContext(Dispatchers.IO) {
+            try {
+                InetAddress.getAllByName(server.host).toList()
+            } catch (_: UnknownHostException) {
+                emptyList()
+            }
+        }
+        return SignInError.of(failure, server, addresses, certificate != null)
     }
 
     private fun fail(@StringRes message: Int) {

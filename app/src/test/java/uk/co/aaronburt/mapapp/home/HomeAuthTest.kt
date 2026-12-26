@@ -79,4 +79,14 @@ class HomeAuthTest {
         val head = File("../docs/index.html").readText().take(10_000)
         assertTrue(head.contains("""<link rel="redirect_uri" href="${HomeAuth.REDIRECT_URI}">"""))
     }
+
+    @Test
+    fun recognisesHomeAssistantBeforeSigningIn() {
+        server.enqueue(MockResponse().setBody("""{"providers":[],"preselect_remember_me":true}"""))
+        auth.probe()
+        server.enqueue(MockResponse().setBody("""[{"type":"homeassistant"}]"""))
+        auth.probe()
+        server.enqueue(MockResponse().setBody("<html>Router</html>"))
+        assertThrows(NotHomeAssistant::class.java) { auth.probe() }
+    }
 }
