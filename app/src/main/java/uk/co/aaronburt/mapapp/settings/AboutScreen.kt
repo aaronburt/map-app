@@ -32,11 +32,15 @@ import uk.co.aaronburt.mapapp.update.UpdatesViewModel
 internal fun AboutScreen(updates: UpdatesViewModel, onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     var updating by rememberSaveable { mutableStateOf(false) }
+    var reading by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(onBack = onBack)
     if (updating) {
         BackHandler { updating = false }
         UpdatesScreen(updates.state, updates.automatic, updates::act, updates::setAutomaticChecks) { updating = false }
+    } else if (reading) {
+        BackHandler { reading = false }
+        PrivacyScreen { reading = false }
     } else {
         Page(R.string.section_about, onBack) {
             Section(null) {
@@ -45,6 +49,8 @@ internal fun AboutScreen(updates: UpdatesViewModel, onBack: () -> Unit) {
                         Text(stringResource(R.string.update_available), color = MaterialTheme.colorScheme.primary)
                     }
                 }
+                Divider()
+                Item(stringResource(R.string.privacy_policy), onClick = { reading = true })
                 Divider()
                 Item(stringResource(R.string.map_credits), onClick = { uriHandler.openUri("https://www.openstreetmap.org/copyright") })
             }
