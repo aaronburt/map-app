@@ -36,7 +36,7 @@ jobs:
           profile: pixel_6
           cores: 4
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash .github/scripts/screenshots.sh
       - name: Commit the pictures
         run: |
