@@ -1,6 +1,12 @@
 package uk.co.aaronburt.mapapp.people
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -39,7 +45,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -124,6 +133,7 @@ fun PeopleList(
 }
 
 private val PEEK_WIDTH = 12.dp
+private val PULL = 24.dp
 private val CARD_GAP = 8.dp
 
 @Composable
@@ -134,11 +144,12 @@ fun PersonCarousel(
     overflow: Dp,
     onSelect: (Person) -> Unit,
     onOpen: (Person) -> Unit,
+    onDetails: () -> Unit,
     onClose: () -> Unit,
 ) {
     val people = household.visible
     if (people.size < 2) {
-        PersonCard(selected, household, offline, onOpen = onOpen, onShow = onSelect, onClose = onClose)
+        PersonCard(selected, household, offline, onOpen = onOpen, onDetails = onDetails, onClose = onClose)
         return
     }
     key(people.map(Person::id)) {
@@ -163,6 +174,7 @@ fun PersonCarousel(
             state = pager,
             contentPadding = PaddingValues(horizontal = PEEK_WIDTH + CARD_GAP),
             pageSpacing = CARD_GAP,
+            verticalAlignment = Alignment.Bottom,
             modifier = Modifier.layout { measurable, constraints ->
                 val extra = overflow.roundToPx()
                 val width = constraints.maxWidth + extra * 2
@@ -170,7 +182,7 @@ fun PersonCarousel(
                 layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
             },
         ) { page ->
-            PersonCard(latest[page % latest.size], household, offline, onOpen = onOpen, onShow = onSelect, onClose = onClose)
+            PersonCard(latest[page % latest.size], household, offline, onOpen = onOpen, onDetails = onDetails, onClose = onClose)
         }
     }
 }
@@ -182,27 +194,74 @@ fun PersonCard(
     offline: Boolean,
     modifier: Modifier = Modifier,
     onOpen: (Person) -> Unit,
-    onShow: (Person) -> Unit,
+    onDetails: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val pulled by rememberUpdatedState(onDetails)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
+        Column(
             modifier = Modifier
+                .pointerInput(Unit) {
+                    var travelled = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { travelled = 0f },
+                        onDragEnd = { if (travelled < -PULL.toPx()) pulled() },
+                    ) { change, amount ->
+                        change.consume()
+                        travelled += amount
+                    }
+                }
                 .combinedClickable(
+                    onClickLabel = stringResource(R.string.show_details),
                     onLongClickLabel = stringResource(R.string.open_in_map_app),
                     onLongClick = { onOpen(person) },
-                ) { onShow(person) }
-                .padding(start = 16.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    onClick = onDetails,
+                )
+                .padding(start = 16.dp, end = 4.dp, bottom = 12.dp),
         ) {
-            PersonDetails(person, household, offline)
-            IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp, end = 12.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                PersonDetails(person, household, offline)
+                IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+            }
+            Chips(person.extras)
         }
+    }
+}
+
+@Composable
+private fun Chips(extras: Extras) {
+    if (extras.battery == null && extras.activity == null) return
+    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        extras.battery?.let {
+            val icon = if (extras.charging) R.drawable.ic_bolt else R.drawable.ic_battery
+            val label = if (extras.charging) R.string.charging else R.string.battery
+            Chip(icon, label, stringResource(R.string.percent, it))
+        }
+        extras.activity?.let { Chip(R.drawable.ic_walk, R.string.activity, it) }
+    }
+}
+
+@Composable
+private fun Chip(@DrawableRes icon: Int, @StringRes label: Int, text: String) {
+    Row(
+        modifier = Modifier
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(painterResource(icon), stringResource(label), Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -223,6 +282,16 @@ private fun RowScope.PersonDetails(person: Person, household: Household, offline
 
 @Composable
 internal fun Face(person: Person, color: String, size: Dp) {
+    val picture = person.picture?.let(LocalPictures.current::get)
+    if (picture != null) {
+        Image(
+            bitmap = picture.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size).clip(CircleShape),
+        )
+        return
+    }
     Box(
         modifier = Modifier.size(size).background(color.toComposeColor(), CircleShape).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,

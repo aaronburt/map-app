@@ -1,6 +1,7 @@
 package uk.co.aaronburt.mapapp.people
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,11 @@ import uk.co.aaronburt.mapapp.home.SignInExpired
 class PeopleViewModel(application: Application) : AndroidViewModel(application) {
     private val cache = HouseholdCache(application)
 
+    private val pictureCache = PictureCache(application)
+    private val downloaded = mutableSetOf<String>()
+
+    var pictures by mutableStateOf<Map<String, Bitmap>>(emptyMap())
+        private set
     var household by mutableStateOf<Household?>(null)
         private set
     var offline by mutableStateOf(false)
@@ -30,6 +36,9 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clear() {
         cache.clear()
+        pictureCache.clear()
+        downloaded.clear()
+        pictures = emptyMap()
         household = null
         offline = false
     }
@@ -59,6 +68,31 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
             }
             delay(wait.seconds)
             wait = (wait * 2).coerceAtMost(LAST_RETRY)
+        }
+    }
+
+    suspend fun loadPictures(session: Session, household: Household) {
+        val wanted = household.people.mapNotNull(Person::picture).toSet()
+        val since = pictureCache.generation()
+        if (!household.stale) withContext(Dispatchers.IO) { pictureCache.keep(wanted) }
+        for (picture in wanted - pictures.keys) {
+            val saved = withContext(Dispatchers.IO) { pictureCache.load(picture)?.let(::squarePicture) }
+            if (saved != null) pictures = pictures + (picture to saved)
+        }
+        val missing = wanted - downloaded
+        if (missing.isEmpty()) return
+        try {
+            val http = withContext(Dispatchers.IO) { HomeHttp.client(getApplication(), session.certificate) }
+            for (picture in missing) {
+                val url = pictureUrl(session.server, picture) ?: continue
+                val fresh = withContext(Dispatchers.IO) {
+                    downloadPicture(http, url)?.let(::squarePicture)?.also { pictureCache.save(since, picture, it.toPng()) }
+                } ?: continue
+                downloaded += picture
+                pictures = pictures + (picture to fresh)
+            }
+        } catch (_: IOException) {
+            return
         }
     }
 

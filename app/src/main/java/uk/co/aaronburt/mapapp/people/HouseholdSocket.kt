@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
@@ -27,6 +28,11 @@ import okhttp3.WebSocketListener
 class HouseholdSocket(private val http: OkHttpClient, private val server: HttpUrl) {
     fun watch(accessToken: String): Flow<Household> = callbackFlow {
         val entities = Entities()
+        var sent = 0
+        var people = emptyList<String>()
+        var trackers = emptyList<String>()
+        var asked = 0
+        var listed = 0
         val listener = object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
@@ -51,13 +57,25 @@ class HouseholdSocket(private val http: OkHttpClient, private val server: HttpUr
                         put("access_token", accessToken)
                     }
                     "auth_invalid" -> close(IOException("Access refused"))
-                    "auth_ok" -> socket.send {
-                        put("id", LIST)
-                        put("type", "get_states")
+                    "auth_ok" -> {
+                        listed = ++sent
+                        socket.send {
+                            put("id", listed)
+                            put("type", "get_states")
+                        }
                     }
-                    "result" -> when {
-                        message["success"]?.jsonPrimitive?.booleanOrNull != true -> close(IOException("Request refused"))
-                        message["id"]?.jsonPrimitive?.intOrNull == LIST -> subscribe(socket, message)
+                    "result" -> {
+                        val id = message["id"]?.jsonPrimitive?.intOrNull
+                        val success = message["success"]?.jsonPrimitive?.booleanOrNull == true
+                        when {
+                            id == asked -> {
+                                val entries = message["result"] as? JsonArray
+                                if (success && entries != null) entities.sensors = Registry.sensors(entries, trackers)
+                                subscribe(socket)
+                            }
+                            !success -> close(IOException("Request refused"))
+                            id == listed -> find(socket, message)
+                        }
                     }
                     "event" -> {
                         entities.apply(message["event"]?.jsonObject ?: return)
@@ -66,14 +84,28 @@ class HouseholdSocket(private val http: OkHttpClient, private val server: HttpUr
                 }
             }
 
-            private fun subscribe(socket: WebSocket, message: JsonObject) {
-                val people = message["result"]?.jsonArray.orEmpty()
-                    .mapNotNull { it.jsonObject["entity_id"]?.jsonPrimitive?.content }
-                    .filter(Entities::isPerson)
+            private fun find(socket: WebSocket, message: JsonObject) {
+                val states = message["result"]?.jsonArray.orEmpty().map { it.jsonObject }
+                    .filter { state -> state["entity_id"]?.jsonPrimitive?.content?.let(Entities::isPerson) == true }
+                people = states.mapNotNull { it["entity_id"]?.jsonPrimitive?.content }
+                trackers = states.flatMap { Registry.trackers(it["attributes"] as? JsonObject) }.distinct()
+                if (trackers.isEmpty()) {
+                    subscribe(socket)
+                } else {
+                    asked = ++sent
+                    socket.send {
+                        put("id", asked)
+                        put("type", "config/entity_registry/list")
+                    }
+                }
+            }
+
+            private fun subscribe(socket: WebSocket) {
+                val extra = trackers + entities.sensors.values.flatMap { with(Registry) { it.all() } }
                 socket.send {
-                    put("id", WATCH)
+                    put("id", ++sent)
                     put("type", "subscribe_entities")
-                    putJsonArray("entity_ids") { (people + HOME_ZONE).forEach { add(it) } }
+                    putJsonArray("entity_ids") { (people + HOME_ZONE + extra.distinct()).forEach { add(it) } }
                 }
             }
         }
@@ -83,9 +115,4 @@ class HouseholdSocket(private val http: OkHttpClient, private val server: HttpUr
     }.conflate()
 
     private fun WebSocket.send(build: JsonObjectBuilder.() -> Unit) = send(buildJsonObject(build).toString())
-
-    private companion object {
-        const val LIST = 1
-        const val WATCH = 2
-    }
 }

@@ -1,5 +1,6 @@
 package uk.co.aaronburt.mapapp.people
 
+import android.graphics.Bitmap
 import android.icu.text.MeasureFormat
 import android.icu.text.NumberFormat
 import android.icu.util.LocaleData
@@ -15,11 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import uk.co.aaronburt.mapapp.R
 
 val LocalMiles = compositionLocalOf<Boolean?> { null }
+val LocalPictures = compositionLocalOf<Map<String, Bitmap>> { emptyMap() }
 
 @Composable
 fun usesMiles(): Boolean = LocalMiles.current ?: regionUsesMiles()
@@ -85,4 +88,13 @@ fun lastUpdatedText(updated: Long): String {
     val day = if (DateUtils.isToday(updated)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
     val time = DateUtils.formatDateTime(LocalContext.current, updated, DateUtils.FORMAT_SHOW_TIME or day)
     return stringResource(R.string.last_updated, time)
+}
+
+@Composable
+fun measureText(value: Double, unit: MeasureUnit): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) {
+        MeasureFormat.getInstance(ULocale.forLocale(locale), MeasureFormat.FormatWidth.SHORT)
+    }
+    return format.format(Measure(value.roundToLong(), unit))
 }

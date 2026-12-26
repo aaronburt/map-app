@@ -51,10 +51,21 @@ object Markers {
     fun colors(household: Household): Map<String, String> =
         household.people.map { it.id }.sorted().withIndex().associate { (index, id) -> id to palette[index % palette.size] }
 
-    fun icon(person: Person, selected: Boolean, offline: Boolean): String =
-        listOf(person.id, person.initial, if (selected) "on" else "off", if (offline) "offline" else "online").joinToString("|")
+    fun icon(person: Person, selected: Boolean, offline: Boolean, pictured: Set<String> = emptySet()): String =
+        listOfNotNull(
+            person.id,
+            person.initial,
+            if (selected) "on" else "off",
+            if (offline) "offline" else "online",
+            person.picture?.takeIf { it in pictured },
+        ).joinToString("|")
 
-    fun geoJson(household: Household?, selected: String?, offline: Boolean): JsonObject = buildJsonObject {
+    fun geoJson(
+        household: Household?,
+        selected: String?,
+        offline: Boolean,
+        pictured: Set<String> = emptySet(),
+    ): JsonObject = buildJsonObject {
         put("type", "FeatureCollection")
         putJsonArray("features") {
             household?.home?.let { home ->
@@ -64,7 +75,8 @@ object Markers {
                 val isSelected = marker.person.id == selected
                 val order = if (isSelected) Int.MAX_VALUE else index + 1
                 addJsonObject {
-                    feature(marker.location, icon(marker.person, isSelected, offline), marker.x, marker.y, order, marker.person.id)
+                    val icon = icon(marker.person, isSelected, offline, pictured)
+                    feature(marker.location, icon, marker.x, marker.y, order, marker.person.id)
                 }
             }
         }

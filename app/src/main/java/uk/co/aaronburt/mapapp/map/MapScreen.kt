@@ -81,6 +81,7 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.sources.GeoJsonSource
 import uk.co.aaronburt.mapapp.R
 import uk.co.aaronburt.mapapp.people.Household
+import uk.co.aaronburt.mapapp.people.LocalPictures
 import uk.co.aaronburt.mapapp.people.Location
 import uk.co.aaronburt.mapapp.people.MarkerIcons
 import uk.co.aaronburt.mapapp.people.Markers
@@ -88,6 +89,7 @@ import uk.co.aaronburt.mapapp.people.PeopleHeader
 import uk.co.aaronburt.mapapp.people.PeopleList
 import uk.co.aaronburt.mapapp.people.Person
 import uk.co.aaronburt.mapapp.people.PersonCarousel
+import uk.co.aaronburt.mapapp.people.PersonDetailsSheet
 import uk.co.aaronburt.mapapp.people.openInMapApp
 import uk.co.aaronburt.mapapp.ui.AppTheme
 import uk.co.aaronburt.mapapp.ui.toComposeColor
@@ -120,6 +122,7 @@ fun MapScreen(
     var position by remember { mutableStateOf(preferences.position) }
     var framed by rememberSaveable { mutableStateOf(preferences.hasPosition) }
     val selected = household?.visible?.firstOrNull { it.id == selectedId }
+    var detailing by rememberSaveable { mutableStateOf(false) }
     val lastSeen = offline || household?.stale == true
     val sheet = rememberBottomSheetScaffoldState()
     val scope = rememberCoroutineScope()
@@ -207,20 +210,22 @@ fun MapScreen(
     AppTheme(theme, mapChrome = true) {
         val ring = MaterialTheme.colorScheme.onSurface.toArgb()
         val homeColor = MaterialTheme.colorScheme.surface.toArgb()
-        LaunchedEffect(style, household, selectedId, lastSeen, ring, homeColor) {
+        val pictures = LocalPictures.current
+        LaunchedEffect(style, household, selectedId, lastSeen, ring, homeColor, pictures) {
             val ready = style ?: return@LaunchedEffect
             val drawn = icons ?: return@LaunchedEffect
             val colors = household?.let(Markers::colors).orEmpty()
             ready.addImage(Markers.HOME_ICON, drawn.home(ring, homeColor))
             household?.visible.orEmpty().forEach { person ->
                 val on = person.id == selectedId
+                val picture = person.picture?.let(pictures::get)
                 ready.addImage(
-                    Markers.icon(person, on, lastSeen),
-                    drawn.person(person.initial, colors.getValue(person.id), lastSeen, ring.takeIf { on }),
+                    Markers.icon(person, on, lastSeen, pictures.keys),
+                    drawn.person(person.initial, colors.getValue(person.id), lastSeen, ring.takeIf { on }, picture),
                 )
             }
             ready.getSourceAs<GeoJsonSource>(MapStyle.PEOPLE)
-                ?.setGeoJson(Markers.geoJson(household, selectedId, lastSeen).toString())
+                ?.setGeoJson(Markers.geoJson(household, selectedId, lastSeen, pictures.keys).toString())
         }
         Box(Modifier.fillMaxSize().background(theme.map.land.toComposeColor())) {
             val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -311,11 +316,15 @@ fun MapScreen(
                                     it.location?.let(::show)
                                 },
                                 onOpen = open,
+                                onDetails = { detailing = true },
                                 onClose = { selectedId = null },
                             )
                         }
                     }
                 }
+            }
+            if (detailing && selected != null && household != null) {
+                PersonDetailsSheet(selected, household, lastSeen) { detailing = false }
             }
             if (selected == null) {
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(navigation).background(MaterialTheme.colorScheme.surface))

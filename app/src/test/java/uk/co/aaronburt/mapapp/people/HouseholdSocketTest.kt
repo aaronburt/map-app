@@ -61,6 +61,36 @@ class HouseholdSocketTest {
         assertEquals("""{"id":2,"type":"subscribe_entities","entity_ids":["person.a","zone.home"]}""", next())
     }
 
+    private val tracked =
+        """{"id":1,"type":"result","success":true,"result":[{"entity_id":"person.a","attributes":{"source":"device_tracker.p"}}]}"""
+
+    private val event = """{"id":3,"type":"event","event":{"a":{"person.a":{"s":"home","a":{"source":"device_tracker.p"},"lc":1},"sensor.b":{"s":"50","lc":1}}}}"""
+
+    @Test
+    fun followsThePhonesSensors() {
+        serve(
+            """{"type":"auth_ok"}""",
+            tracked,
+            """{"id":2,"type":"result","success":true,"result":[{"entity_id":"device_tracker.p","device_id":"d","unique_id":"x"},{"entity_id":"sensor.b","device_id":"d","unique_id":"w_battery_level"},{"entity_id":"sensor.other","device_id":"e","unique_id":"w_activity"}]}""",
+            event,
+        )
+        val household = run { HouseholdSocket(OkHttpClient(), server.url("/")).watch("secret").first() }
+        assertEquals(50, household.people.single().extras.battery)
+        repeat(2) { next() }
+        assertEquals("""{"id":2,"type":"config/entity_registry/list"}""", next())
+        assertEquals(
+            """{"id":3,"type":"subscribe_entities","entity_ids":["person.a","zone.home","device_tracker.p","sensor.b"]}""",
+            next(),
+        )
+    }
+
+    @Test
+    fun carriesOnWithoutTheRegistry() {
+        serve("""{"type":"auth_ok"}""", tracked, """{"id":2,"type":"result","success":false,"error":{}}""", event)
+        val household = run { HouseholdSocket(OkHttpClient(), server.url("/")).watch("secret").first() }
+        assertEquals(null, household.people.single().extras.battery)
+    }
+
     @Test
     fun failsWhenRefusedOrConfused() {
         listOf(

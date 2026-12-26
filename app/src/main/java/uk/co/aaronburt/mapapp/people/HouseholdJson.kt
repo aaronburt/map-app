@@ -6,10 +6,12 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
@@ -26,6 +28,8 @@ object HouseholdJson {
                             put("name", person.name)
                             put("state", person.state)
                             put("updated", person.updated)
+                            person.picture?.let { put("picture", it) }
+                            extras(person.extras)
                             person.location?.let { location(it) }
                         },
                     )
@@ -48,10 +52,36 @@ object HouseholdJson {
                 state = person["state"].text().orEmpty(),
                 location = person.location(),
                 updated = (person["updated"] as? JsonPrimitive)?.longOrNull ?: 0,
+                picture = person["picture"].text(),
+                extras = person.extras(),
             )
         }
         return Household((root["home"] as? JsonObject)?.location(), people, stale = true)
     }
+
+    private fun JsonObjectBuilder.extras(extras: Extras) {
+        extras.battery?.let { put("battery", it) }
+        if (extras.charging) put("charging", true)
+        extras.activity?.let { put("activity", it) }
+        extras.speed?.let { put("speed", it) }
+        extras.heading?.let { put("heading", it) }
+        extras.accuracy?.let { put("accuracy", it) }
+        extras.altitude?.let { put("altitude", it) }
+        extras.address?.let { put("address", it) }
+    }
+
+    private fun JsonObject.extras() = Extras(
+        battery = (get("battery") as? JsonPrimitive)?.intOrNull,
+        charging = (get("charging") as? JsonPrimitive)?.booleanOrNull == true,
+        activity = get("activity").text(),
+        speed = number("speed"),
+        heading = number("heading"),
+        accuracy = number("accuracy"),
+        altitude = number("altitude"),
+        address = get("address").text(),
+    )
+
+    private fun JsonObject.number(name: String): Double? = (get(name) as? JsonPrimitive)?.doubleOrNull
 
     private fun JsonObjectBuilder.location(location: Location) {
         put("latitude", location.latitude)
