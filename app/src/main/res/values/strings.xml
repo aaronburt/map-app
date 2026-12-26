@@ -151,4 +151,7 @@
     <string name="sign_in_try_https">This server needs HTTPS. Try https://</string>
     <string name="sign_in_try_port">Nothing answered. Try adding :8123</string>
     <string name="sign_in_not_home_assistant">This doesn’t look like Home Assistant. Check the address.</string>
+    <string name="open_in_map_app">Open in a map app</string>
+    <string name="no_location">No location for %1$s</string>
+    <string name="no_map_app">No map app installed</string>
 </resources>
