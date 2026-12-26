@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -91,6 +92,7 @@ private const val CLOSEST_FRAME = 16.0
 private const val FRAME_PADDING = 72
 private val PEEK = 66.dp
 private val EDGE = 10.dp
+private val CREDIT_LIFT = 8.dp
 private val LIST_HEIGHT = 360.dp
 private const val COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
@@ -241,7 +243,7 @@ fun MapScreen(
                         visible = showCredit,
                         enter = fadeIn(),
                         exit = fadeOut(),
-                        modifier = Modifier.align(Alignment.TopStart),
+                        modifier = Modifier.align(Alignment.TopStart).offset(y = -CREDIT_LIFT),
                     ) { Credit(preferences.tilesCredit.takeIf { preferences.customTiles && it.isNotBlank() }) }
                     FloatingActionButton(
                         onClick = onSettings,
