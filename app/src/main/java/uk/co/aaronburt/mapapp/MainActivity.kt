@@ -34,6 +34,8 @@ import uk.co.aaronburt.mapapp.people.LocalMiles
 import uk.co.aaronburt.mapapp.people.PeopleViewModel
 import uk.co.aaronburt.mapapp.settings.SettingsScreen
 import uk.co.aaronburt.mapapp.ui.AppTheme
+import uk.co.aaronburt.mapapp.ui.Appearance
+import uk.co.aaronburt.mapapp.ui.LocalAppearance
 import uk.co.aaronburt.mapapp.update.UpdatesViewModel
 
 class MainActivity : ComponentActivity() {
@@ -48,11 +50,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         secureRecents()
         setContent {
+            var appearance by remember { mutableStateOf(preferences.appearance) }
             val session = signIn.session
-            when {
-                session == null -> SignInScreen(signIn, ::openBrowser)
-                security.locked -> AppTheme(preferences.theme) { LockScreen(security, ::signOut) }
-                else -> Home(session)
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                when {
+                    session == null -> SignInScreen(signIn, ::openBrowser)
+                    security.locked -> AppTheme(preferences.theme) { LockScreen(security, ::signOut) }
+                    else -> Home(session) {
+                        preferences.appearance = it
+                        appearance = it
+                    }
+                }
             }
         }
         if (savedInstanceState == null) receive(intent)
@@ -106,7 +114,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Home(session: Session) {
+    private fun Home(session: Session, onAppearance: (Appearance) -> Unit) {
         var settings by rememberSaveable { mutableStateOf(false) }
         var miles by remember { mutableStateOf(preferences.miles) }
         var hidden by remember { mutableStateOf(preferences.hidden) }
@@ -127,6 +135,7 @@ class MainActivity : ComponentActivity() {
                         preferences.miles = it
                         miles = it
                     },
+                    onAppearance = onAppearance,
                     onHidden = {
                         preferences.hidden = it
                         hidden = it

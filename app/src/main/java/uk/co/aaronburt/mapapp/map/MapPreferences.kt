@@ -2,6 +2,8 @@ package uk.co.aaronburt.mapapp.map
 
 import android.content.Context
 import androidx.core.content.edit
+import uk.co.aaronburt.mapapp.ui.Appearance
+import uk.co.aaronburt.mapapp.ui.Look
 
 data class MapPosition(val latitude: Double, val longitude: Double, val zoom: Double)
 
@@ -11,6 +13,16 @@ class MapPreferences(context: Context) {
     var theme: MapTheme
         get() = MapTheme.fromId(store.getString("theme", null))
         set(value) = store.edit { putString("theme", value.id) }
+
+    var appearance: Appearance
+        get() = Appearance(
+            colours = MapTheme.entries.firstOrNull { it.id == store.getString("colours", null) },
+            look = Look.entries.firstOrNull { it.name == store.getString("look", null) } ?: Look.Phone,
+        )
+        set(value) = store.edit {
+            putString("colours", value.colours?.id)
+            putString("look", value.look.name)
+        }
 
     var customTiles: Boolean
         get() = store.getBoolean("custom_tiles", false)

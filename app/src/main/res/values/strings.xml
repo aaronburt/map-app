@@ -131,4 +131,10 @@
     <string name="questions">Questions?</string>
     <string name="ask_on_github">Ask aaronburt on GitHub</string>
     <string name="privacy_updated">Updated 26 December 2026</string>
+    <string name="appearance">Appearance</string>
+    <string name="colours">Colours</string>
+    <string name="wallpaper_colours">Wallpaper colours</string>
+    <string name="same_as_phone">Same as phone</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
 </resources>
