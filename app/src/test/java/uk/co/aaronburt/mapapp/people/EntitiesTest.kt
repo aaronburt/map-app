@@ -50,6 +50,31 @@ class EntitiesTest {
     }
 
     @Test
+    fun readsWhatThePhoneShares() {
+        entities.sensors = mapOf(
+            "device_tracker.phone" to Sensors("sensor.level", "sensor.state", null, "sensor.activity", "sensor.address"),
+        )
+        val june = apply(
+            """{"a":{
+            "person.june":{"s":"home","a":{"source":"device_tracker.router","device_trackers":["device_tracker.router","device_tracker.phone"],"gps_accuracy":12},"lc":1},
+            "device_tracker.router":{"s":"home","a":{"speed":-1},"lc":1},
+            "sensor.level":{"s":"82","lc":1},"sensor.state":{"s":"charging","lc":1},
+            "sensor.activity":{"s":"in_vehicle","lc":1},"sensor.address":{"s":"1 Some Street\nSomewhere","lc":1}}}""",
+        ).people.single()
+        val expected = Extras(82, true, "In vehicle", accuracy = 12.0, address = "1 Some Street, Somewhere")
+        assertEquals(expected, june.extras)
+        val household = entities.household()
+        assertEquals(expected, HouseholdJson.decode(HouseholdJson.encode(household))?.people?.single()?.extras)
+        val gone = apply("""{"c":{"sensor.level":{"+":{"s":"unavailable"}},"sensor.activity":{"+":{"s":"unknown"}}}}""")
+        assertEquals(Extras(accuracy = 12.0, address = expected.address), gone.people.single().extras)
+    }
+
+    @Test
+    fun namesHeadings() {
+        assertEquals(listOf(0, 1, 0, 6), listOf(0.0, 50.0, 359.0, 270.0).map(::compassPoint))
+    }
+
+    @Test
     fun removesPeople() {
         apply(start)
         assertEquals(listOf("June"), apply("""{"r":["person.theo"]}""").people.map { it.name })

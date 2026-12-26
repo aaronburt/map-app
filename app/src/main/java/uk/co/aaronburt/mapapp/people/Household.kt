@@ -3,6 +3,7 @@ package uk.co.aaronburt.mapapp.people
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.serialization.json.JsonElement
@@ -35,6 +36,7 @@ data class Person(
     val location: Location?,
     val updated: Long,
     val picture: String? = null,
+    val extras: Extras = Extras(),
 ) {
     val initial: String = name.trim().let { if (it.isEmpty()) "?" else String(Character.toChars(it.codePointAt(0))).uppercase() }
     val isHome: Boolean get() = state == "home"
@@ -53,6 +55,7 @@ class Entities {
     private class Entity(val state: String, val attributes: Map<String, JsonElement>, val updated: Double)
 
     private val entities = mutableMapOf<String, Entity>()
+    var sensors: Map<String, Sensors> = emptyMap()
 
     fun apply(event: JsonObject) {
         event["a"]?.jsonObject?.forEach { (id, value) ->
@@ -82,10 +85,37 @@ class Entities {
                 location = entity.location() ?: home.takeIf { entity.state == "home" },
                 updated = (entity.updated * 1000).toLong(),
                 picture = entity.attributes["entity_picture"].text()?.takeIf { it.isNotBlank() },
+                extras = extras(entity),
             )
         }
         return Household(home, people.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, Person::name).thenBy(Person::id)))
     }
+
+    private fun extras(person: Entity): Extras {
+        val attributes = JsonObject(person.attributes)
+        val source = attributes["source"].text()
+        val tracker = entities[source]
+        val found = Registry.trackers(attributes).firstNotNullOfOrNull(sensors::get) ?: Sensors()
+        val battery = reading(found.battery)?.toDoubleOrNull()?.takeIf { it in 0.0..100.0 }?.roundToInt()
+        val charging = reading(found.charging) == "on" ||
+            reading(found.batteryState)?.lowercase() in listOf("charging", "full")
+        return Extras(
+            battery = battery,
+            charging = charging && battery != null,
+            activity = reading(found.activity)?.let(::activityName),
+            speed = tracker.number("speed")?.takeIf { it >= 0 },
+            heading = tracker.number("course")?.takeIf { it >= 0 },
+            accuracy = (person.number("gps_accuracy") ?: tracker.number("gps_accuracy"))?.takeIf { it > 0 },
+            altitude = tracker.number("altitude"),
+            address = reading(found.address)?.lines()?.map(String::trim)?.filter(String::isNotEmpty)?.joinToString(", "),
+        )
+    }
+
+    private fun reading(id: String?): String? = entities[id]?.state?.takeUnless {
+        it.isBlank() || it.lowercase() in listOf("unknown", "unavailable", "none")
+    }
+
+    private fun Entity?.number(name: String): Double? = (this?.attributes?.get(name) as? JsonPrimitive)?.doubleOrNull
 
     private fun Entity.location(): Location? {
         val latitude = (attributes["latitude"] as? JsonPrimitive)?.doubleOrNull ?: return null

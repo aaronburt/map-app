@@ -154,4 +154,25 @@
     <string name="open_in_map_app">Open in a map app</string>
     <string name="no_location">No location for %1$s</string>
     <string name="no_map_app">No map app installed</string>
+    <string name="show_details">Show details</string>
+    <string name="battery">Battery</string>
+    <string name="charging">Charging</string>
+    <string name="activity">Activity</string>
+    <string name="speed">Speed</string>
+    <string name="heading">Heading</string>
+    <string name="accuracy">Accuracy</string>
+    <string name="altitude">Altitude</string>
+    <string name="address">Address</string>
+    <string name="no_details">No other details shared</string>
+    <string name="percent">%1$d%%</string>
+    <string name="percent_charging">%1$d%% · Charging</string>
+    <string name="place_and_distance">%1$s · %2$s</string>
+    <string name="north">North</string>
+    <string name="north_east">North-east</string>
+    <string name="east">East</string>
+    <string name="south_east">South-east</string>
+    <string name="south">South</string>
+    <string name="south_west">South-west</string>
+    <string name="west">West</string>
+    <string name="north_west">North-west</string>
 </resources>

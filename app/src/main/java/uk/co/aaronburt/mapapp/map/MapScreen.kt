@@ -89,6 +89,7 @@ import uk.co.aaronburt.mapapp.people.PeopleHeader
 import uk.co.aaronburt.mapapp.people.PeopleList
 import uk.co.aaronburt.mapapp.people.Person
 import uk.co.aaronburt.mapapp.people.PersonCarousel
+import uk.co.aaronburt.mapapp.people.PersonDetailsSheet
 import uk.co.aaronburt.mapapp.people.openInMapApp
 import uk.co.aaronburt.mapapp.ui.AppTheme
 import uk.co.aaronburt.mapapp.ui.toComposeColor
@@ -121,6 +122,7 @@ fun MapScreen(
     var position by remember { mutableStateOf(preferences.position) }
     var framed by rememberSaveable { mutableStateOf(preferences.hasPosition) }
     val selected = household?.visible?.firstOrNull { it.id == selectedId }
+    var detailing by rememberSaveable { mutableStateOf(false) }
     val lastSeen = offline || household?.stale == true
     val sheet = rememberBottomSheetScaffoldState()
     val scope = rememberCoroutineScope()
@@ -314,11 +316,15 @@ fun MapScreen(
                                     it.location?.let(::show)
                                 },
                                 onOpen = open,
+                                onDetails = { detailing = true },
                                 onClose = { selectedId = null },
                             )
                         }
                     }
                 }
+            }
+            if (detailing && selected != null && household != null) {
+                PersonDetailsSheet(selected, household, lastSeen) { detailing = false }
             }
             if (selected == null) {
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(navigation).background(MaterialTheme.colorScheme.surface))
