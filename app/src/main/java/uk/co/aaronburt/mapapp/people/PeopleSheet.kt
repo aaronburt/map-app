@@ -1,6 +1,7 @@
 package uk.co.aaronburt.mapapp.people
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -39,7 +40,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -223,6 +227,16 @@ private fun RowScope.PersonDetails(person: Person, household: Household, offline
 
 @Composable
 internal fun Face(person: Person, color: String, size: Dp) {
+    val picture = person.picture?.let(LocalPictures.current::get)
+    if (picture != null) {
+        Image(
+            bitmap = picture.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size).clip(CircleShape),
+        )
+        return
+    }
     Box(
         modifier = Modifier.size(size).background(color.toComposeColor(), CircleShape).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,

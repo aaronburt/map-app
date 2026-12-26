@@ -1,5 +1,6 @@
 package uk.co.aaronburt.mapapp.people
 
+import android.graphics.Bitmap
 import android.icu.text.MeasureFormat
 import android.icu.text.NumberFormat
 import android.icu.util.LocaleData
@@ -20,6 +21,7 @@ import kotlinx.coroutines.delay
 import uk.co.aaronburt.mapapp.R
 
 val LocalMiles = compositionLocalOf<Boolean?> { null }
+val LocalPictures = compositionLocalOf<Map<String, Bitmap>> { emptyMap() }
 
 @Composable
 fun usesMiles(): Boolean = LocalMiles.current ?: regionUsesMiles()

@@ -26,6 +26,7 @@ object HouseholdJson {
                             put("name", person.name)
                             put("state", person.state)
                             put("updated", person.updated)
+                            person.picture?.let { put("picture", it) }
                             person.location?.let { location(it) }
                         },
                     )
@@ -48,6 +49,7 @@ object HouseholdJson {
                 state = person["state"].text().orEmpty(),
                 location = person.location(),
                 updated = (person["updated"] as? JsonPrimitive)?.longOrNull ?: 0,
+                picture = person["picture"].text(),
             )
         }
         return Household((root["home"] as? JsonObject)?.location(), people, stale = true)

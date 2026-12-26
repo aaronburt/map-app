@@ -34,6 +34,7 @@ data class Person(
     val state: String,
     val location: Location?,
     val updated: Long,
+    val picture: String? = null,
 ) {
     val initial: String = name.trim().let { if (it.isEmpty()) "?" else String(Character.toChars(it.codePointAt(0))).uppercase() }
     val isHome: Boolean get() = state == "home"
@@ -80,6 +81,7 @@ class Entities {
                 state = entity.state,
                 location = entity.location() ?: home.takeIf { entity.state == "home" },
                 updated = (entity.updated * 1000).toLong(),
+                picture = entity.attributes["entity_picture"].text()?.takeIf { it.isNotBlank() },
             )
         }
         return Household(home, people.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, Person::name).thenBy(Person::id)))

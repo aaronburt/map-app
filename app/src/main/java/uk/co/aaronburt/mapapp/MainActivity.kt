@@ -31,6 +31,7 @@ import uk.co.aaronburt.mapapp.lock.SignOutJob
 import uk.co.aaronburt.mapapp.map.MapPreferences
 import uk.co.aaronburt.mapapp.map.MapScreen
 import uk.co.aaronburt.mapapp.people.LocalMiles
+import uk.co.aaronburt.mapapp.people.LocalPictures
 import uk.co.aaronburt.mapapp.people.PeopleViewModel
 import uk.co.aaronburt.mapapp.settings.SettingsScreen
 import uk.co.aaronburt.mapapp.ui.AppTheme
@@ -128,7 +129,11 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(session) {
             repeatOnLifecycle(Lifecycle.State.STARTED) { people.watch(session, signIn::signedOut) }
         }
-        CompositionLocalProvider(LocalMiles provides miles) {
+        val addresses = people.household?.people?.mapNotNull { it.picture }
+        LaunchedEffect(session, addresses, people.household?.stale, people.offline) {
+            people.household?.let { people.loadPictures(session, it) }
+        }
+        CompositionLocalProvider(LocalMiles provides miles, LocalPictures provides people.pictures) {
             if (settings) {
                 SettingsScreen(
                     preferences = preferences,

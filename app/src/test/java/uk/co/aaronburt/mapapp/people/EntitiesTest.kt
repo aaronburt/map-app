@@ -40,6 +40,16 @@ class EntitiesTest {
     }
 
     @Test
+    fun keepsTrackOfPictures() {
+        apply(start)
+        val added = apply("""{"c":{"person.theo":{"+":{"a":{"entity_picture":"/api/image/serve/a/512x512"}}}}}""")
+        assertEquals("/api/image/serve/a/512x512", added.people[1].picture)
+        assertEquals(added.people, HouseholdJson.decode(HouseholdJson.encode(added))?.people)
+        val removed = apply("""{"c":{"person.theo":{"-":{"a":["entity_picture"]}}}}""")
+        assertNull(removed.people[1].picture)
+    }
+
+    @Test
     fun removesPeople() {
         apply(start)
         assertEquals(listOf("June"), apply("""{"r":["person.theo"]}""").people.map { it.name })
