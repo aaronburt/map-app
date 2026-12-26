@@ -49,12 +49,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -86,6 +88,7 @@ import uk.co.aaronburt.mapapp.people.PeopleHeader
 import uk.co.aaronburt.mapapp.people.PeopleList
 import uk.co.aaronburt.mapapp.people.Person
 import uk.co.aaronburt.mapapp.people.PersonCarousel
+import uk.co.aaronburt.mapapp.people.openInMapApp
 import uk.co.aaronburt.mapapp.ui.AppTheme
 import uk.co.aaronburt.mapapp.ui.toComposeColor
 
@@ -122,6 +125,12 @@ fun MapScreen(
     val scope = rememberCoroutineScope()
     val icons = remember(activity) { activity?.let(::MarkerIcons) }
 
+    val context = LocalContext.current
+    val open: (Person) -> Unit = { openInMapApp(context, it) }
+    val openMarker by rememberUpdatedState { id: String ->
+        household?.visible?.firstOrNull { it.id == id }?.let(open)
+    }
+
     DisposableEffect(mapView, activity) {
         val listener = MapView.OnDidBecomeIdleListener {
             if (map?.style?.isFullyLoaded == true) activity?.reportFullyDrawn()
@@ -152,6 +161,12 @@ fun MapScreen(
                 val touch = ready.projection.toScreenLocation(point)
                 selectedId = ready.queryRenderedFeatures(touch, MapStyle.PEOPLE).lastOrNull()?.getStringProperty("person")
                 selectedId != null
+            }
+            ready.addOnMapLongClickListener { point ->
+                val touch = ready.projection.toScreenLocation(point)
+                val id = ready.queryRenderedFeatures(touch, MapStyle.PEOPLE).lastOrNull()?.getStringProperty("person")
+                id?.let(openMarker)
+                id != null
             }
             map = ready
         }
@@ -223,7 +238,7 @@ fun MapScreen(
                             if (expanded) sheet.bottomSheetState.partialExpand() else sheet.bottomSheetState.expand()
                         }
                     }
-                    PeopleList(household, lastSeen, Modifier.heightIn(max = LIST_HEIGHT)) { person ->
+                    PeopleList(household, lastSeen, Modifier.heightIn(max = LIST_HEIGHT), onOpen = open) { person ->
                         selectedId = person.id
                         person.location?.let(::show)
                         scope.launch { sheet.bottomSheetState.partialExpand() }
@@ -295,6 +310,7 @@ fun MapScreen(
                                     selectedId = it.id
                                     it.location?.let(::show)
                                 },
+                                onOpen = open,
                                 onClose = { selectedId = null },
                             )
                         }

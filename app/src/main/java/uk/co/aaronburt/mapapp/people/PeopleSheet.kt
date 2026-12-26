@@ -3,6 +3,7 @@ package uk.co.aaronburt.mapapp.people
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +86,13 @@ fun PeopleHeader(household: Household?, expanded: Boolean, onToggle: () -> Unit)
 }
 
 @Composable
-fun PeopleList(household: Household?, offline: Boolean, modifier: Modifier = Modifier, onSelect: (Person) -> Unit) {
+fun PeopleList(
+    household: Household?,
+    offline: Boolean,
+    modifier: Modifier = Modifier,
+    onOpen: (Person) -> Unit,
+    onSelect: (Person) -> Unit,
+) {
     LazyColumn(modifier) {
         val people = household?.visible.orEmpty()
         if (household != null && household.people.isEmpty()) {
@@ -102,7 +109,10 @@ fun PeopleList(household: Household?, offline: Boolean, modifier: Modifier = Mod
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onSelect(person) }
+                    .combinedClickable(
+                        onLongClickLabel = stringResource(R.string.open_in_map_app),
+                        onLongClick = { onOpen(person) },
+                    ) { onSelect(person) }
                     .heightIn(min = 68.dp)
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -123,11 +133,12 @@ fun PersonCarousel(
     offline: Boolean,
     overflow: Dp,
     onSelect: (Person) -> Unit,
+    onOpen: (Person) -> Unit,
     onClose: () -> Unit,
 ) {
     val people = household.visible
     if (people.size < 2) {
-        PersonCard(selected, household, offline, onClose = onClose)
+        PersonCard(selected, household, offline, onOpen = onOpen, onShow = onSelect, onClose = onClose)
         return
     }
     key(people.map(Person::id)) {
@@ -158,19 +169,34 @@ fun PersonCarousel(
                 val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
                 layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
             },
-        ) { page -> PersonCard(latest[page % latest.size], household, offline, onClose = onClose) }
+        ) { page ->
+            PersonCard(latest[page % latest.size], household, offline, onOpen = onOpen, onShow = onSelect, onClose = onClose)
+        }
     }
 }
 
 @Composable
-fun PersonCard(person: Person, household: Household, offline: Boolean, modifier: Modifier = Modifier, onClose: () -> Unit) {
+fun PersonCard(
+    person: Person,
+    household: Household,
+    offline: Boolean,
+    modifier: Modifier = Modifier,
+    onOpen: (Person) -> Unit,
+    onShow: (Person) -> Unit,
+    onClose: () -> Unit,
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
+            modifier = Modifier
+                .combinedClickable(
+                    onLongClickLabel = stringResource(R.string.open_in_map_app),
+                    onLongClick = { onOpen(person) },
+                ) { onShow(person) }
+                .padding(start = 16.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
