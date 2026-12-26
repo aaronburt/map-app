@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                     onBack = { settings = false },
                 )
             } else {
-                MapScreen(preferences, household, people.offline, { settings = true }, ::signOut)
+                MapScreen(preferences, household, people.offline) { settings = true }
             }
         }
     }

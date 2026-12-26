@@ -28,7 +28,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -101,13 +100,11 @@ fun MapScreen(
     household: Household?,
     offline: Boolean,
     onSettings: () -> Unit,
-    onSignOut: () -> Unit,
 ) {
     val mapView = rememberMapView()
     val activity = LocalActivity.current
-    var theme by remember { mutableStateOf(preferences.theme) }
+    val theme = remember { preferences.theme }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
-    var picking by rememberSaveable { mutableStateOf(false) }
     var showCredit by rememberSaveable { mutableStateOf(true) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -245,15 +242,13 @@ fun MapScreen(
                         exit = fadeOut(),
                         modifier = Modifier.align(Alignment.TopStart),
                     ) { Credit(preferences.tilesCredit.takeIf { preferences.customTiles && it.isNotBlank() }) }
-                    ExtendedFloatingActionButton(
-                        onClick = {
-                            picking = true
-                            showCredit = false
-                        },
+                    FloatingActionButton(
+                        onClick = onSettings,
+                        shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.TopEnd),
-                    ) { Text(stringResource(theme.label)) }
+                        modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
+                    ) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
                     if (offline) OfflineChip(Modifier.align(Alignment.TopCenter).padding(top = 68.dp))
                     Column(
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -289,21 +284,6 @@ fun MapScreen(
                     }
                 }
             }
-        }
-        if (picking) {
-            ThemeSheet(
-                selected = theme,
-                onSelect = {
-                    theme = it
-                    preferences.theme = it
-                },
-                onDismiss = { picking = false },
-                onSettings = {
-                    picking = false
-                    onSettings()
-                },
-                onSignOut = onSignOut,
-            )
         }
     }
 }
@@ -372,8 +352,6 @@ fun ThemeSheet(
     selected: MapTheme,
     onSelect: (MapTheme) -> Unit,
     onDismiss: () -> Unit,
-    onSettings: (() -> Unit)? = null,
-    onSignOut: (() -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -402,14 +380,10 @@ fun ThemeSheet(
                     RadioButton(selected = theme == selected, onClick = null)
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                if (onSettings != null) TextButton(onSettings) { Text(stringResource(R.string.settings)) }
-                TextButton(onClick = { uriHandler.openUri(COPYRIGHT_URL) }) { Text(stringResource(R.string.map_credits)) }
-                if (onSignOut != null) TextButton(onSignOut) { Text(stringResource(R.string.sign_out)) }
-            }
+            TextButton(
+                onClick = { uriHandler.openUri(COPYRIGHT_URL) },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            ) { Text(stringResource(R.string.map_credits)) }
         }
     }
 }
