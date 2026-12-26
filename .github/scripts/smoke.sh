@@ -31,6 +31,7 @@ show MainActivity sign-in
 show MapPreviewActivity map
 show SettingsPreviewActivity settings
 show MapServerPreviewActivity map-server
+show UpdatesPreviewActivity updates
 echo "::notice::Emulator up for ${uptime}s, waited ${waited}s for the APK, finished after ${SECONDS}s"
 adb logcat -d > screens/logcat.txt
 

@@ -12,9 +12,11 @@ import uk.co.aaronburt.mapapp.map.MapPreferences
 import uk.co.aaronburt.mapapp.people.Household
 import uk.co.aaronburt.mapapp.people.Person
 import uk.co.aaronburt.mapapp.settings.SettingsScreen
+import uk.co.aaronburt.mapapp.update.UpdatesViewModel
 
 class SettingsPreviewActivity : ComponentActivity() {
     private val security: SecurityViewModel by viewModels()
+    private val updates: UpdatesViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,6 +24,6 @@ class SettingsPreviewActivity : ComponentActivity() {
         val preferences = MapPreferences(this)
         val session = Session("https://ha.example.com".toHttpUrl(), null, "")
         val household = Household(null, listOf(Person("person.june", "June", "home", null, 0)))
-        setContent { SettingsScreen(preferences, session, security, household, {}, {}, {}, {}, {}) }
+        setContent { SettingsScreen(preferences, session, security, updates, household, {}, {}, {}, {}, {}) }
     }
 }
