@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -28,7 +31,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +85,7 @@ import uk.co.aaronburt.mapapp.people.Markers
 import uk.co.aaronburt.mapapp.people.PeopleHeader
 import uk.co.aaronburt.mapapp.people.PeopleList
 import uk.co.aaronburt.mapapp.people.Person
-import uk.co.aaronburt.mapapp.people.PersonCard
+import uk.co.aaronburt.mapapp.people.PersonCarousel
 import uk.co.aaronburt.mapapp.ui.AppTheme
 import uk.co.aaronburt.mapapp.ui.toComposeColor
 
@@ -91,6 +93,9 @@ private const val STREET_ZOOM = 14.0
 private const val CLOSEST_FRAME = 16.0
 private const val FRAME_PADDING = 72
 private val PEEK = 66.dp
+private val EDGE = 10.dp
+private val CONTROLS_INSET = 6.dp
+private val CREDIT_LIFT = 8.dp
 private val LIST_HEIGHT = 360.dp
 private const val COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
@@ -101,13 +106,11 @@ fun MapScreen(
     household: Household?,
     offline: Boolean,
     onSettings: () -> Unit,
-    onSignOut: () -> Unit,
 ) {
     val mapView = rememberMapView()
     val activity = LocalActivity.current
-    var theme by remember { mutableStateOf(preferences.theme) }
+    val theme = remember { preferences.theme }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
-    var picking by rememberSaveable { mutableStateOf(false) }
     var showCredit by rememberSaveable { mutableStateOf(true) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -225,6 +228,7 @@ fun MapScreen(
                         person.location?.let(::show)
                         scope.launch { sheet.bottomSheetState.partialExpand() }
                     }
+                    Spacer(Modifier.height(navigation))
                 },
             ) { bars ->
                 AndroidView(
@@ -238,25 +242,23 @@ fun MapScreen(
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
-                Box(Modifier.fillMaxSize().padding(bars).consumeWindowInsets(bars).safeDrawingPadding().padding(16.dp)) {
+                Box(Modifier.fillMaxSize().padding(bars).consumeWindowInsets(bars).safeDrawingPadding().padding(EDGE)) {
                     AnimatedVisibility(
                         visible = showCredit,
                         enter = fadeIn(),
                         exit = fadeOut(),
-                        modifier = Modifier.align(Alignment.TopStart),
+                        modifier = Modifier.align(Alignment.TopStart).offset(y = -CREDIT_LIFT),
                     ) { Credit(preferences.tilesCredit.takeIf { preferences.customTiles && it.isNotBlank() }) }
-                    ExtendedFloatingActionButton(
-                        onClick = {
-                            picking = true
-                            showCredit = false
-                        },
+                    FloatingActionButton(
+                        onClick = onSettings,
+                        shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.TopEnd),
-                    ) { Text(stringResource(theme.label)) }
+                        modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
+                    ) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
                     if (offline) OfflineChip(Modifier.align(Alignment.TopCenter).padding(top = 68.dp))
                     Column(
-                        modifier = Modifier.align(Alignment.BottomCenter),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(CONTROLS_INSET),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Row(
@@ -284,26 +286,24 @@ fun MapScreen(
                             }
                         }
                         if (selected != null && household != null) {
-                            PersonCard(selected, household, lastSeen) { selectedId = null }
+                            PersonCarousel(
+                                selected = selected,
+                                household = household,
+                                offline = lastSeen,
+                                overflow = EDGE + CONTROLS_INSET,
+                                onSelect = {
+                                    selectedId = it.id
+                                    it.location?.let(::show)
+                                },
+                                onClose = { selectedId = null },
+                            )
                         }
                     }
                 }
             }
-        }
-        if (picking) {
-            ThemeSheet(
-                selected = theme,
-                onSelect = {
-                    theme = it
-                    preferences.theme = it
-                },
-                onDismiss = { picking = false },
-                onSettings = {
-                    picking = false
-                    onSettings()
-                },
-                onSignOut = onSignOut,
-            )
+            if (selected == null) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(navigation).background(MaterialTheme.colorScheme.surface))
+            }
         }
     }
 }
@@ -372,8 +372,6 @@ fun ThemeSheet(
     selected: MapTheme,
     onSelect: (MapTheme) -> Unit,
     onDismiss: () -> Unit,
-    onSettings: (() -> Unit)? = null,
-    onSignOut: (() -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -402,14 +400,10 @@ fun ThemeSheet(
                     RadioButton(selected = theme == selected, onClick = null)
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                if (onSettings != null) TextButton(onSettings) { Text(stringResource(R.string.settings)) }
-                TextButton(onClick = { uriHandler.openUri(COPYRIGHT_URL) }) { Text(stringResource(R.string.map_credits)) }
-                if (onSignOut != null) TextButton(onSignOut) { Text(stringResource(R.string.sign_out)) }
-            }
+            TextButton(
+                onClick = { uriHandler.openUri(COPYRIGHT_URL) },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            ) { Text(stringResource(R.string.map_credits)) }
         }
     }
 }

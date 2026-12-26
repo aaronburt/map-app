@@ -17,7 +17,7 @@ class MapPreviewActivity : ComponentActivity() {
         val preferences = MapPreferences(this)
         val offline = intent.getBooleanExtra("offline", false)
         val household = sample(System.currentTimeMillis())
-        setContent { MapScreen(preferences, household, offline, {}, {}) }
+        setContent { MapScreen(preferences, household, offline) {} }
     }
 
     private fun sample(now: Long): Household {
