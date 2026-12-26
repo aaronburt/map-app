@@ -42,6 +42,15 @@ for name, picture in PICTURES.items():
     ENTITIES[f"person.{name}"]["a"]["entity_picture"] = f"/api/image/serve/{name}/512x512"
 
 
+ENTITIES["person.maya"]["a"].update(source="device_tracker.maya", gps_accuracy=12)
+ENTITIES["device_tracker.maya"] = {"s": "not_home", "a": {"speed": 1.4, "course": 45, "altitude": 38}, "lu": NOW}
+REGISTRY = [{"entity_id": "device_tracker.maya", "device_id": "maya", "unique_id": "w_tracker"}]
+for key, value in {"battery_level": "82", "battery_state": "charging", "activity": "walking",
+                   "geocoded_location": "14 Station Road, Northside"}.items():
+    ENTITIES[f"sensor.maya_{key}"] = {"s": value, "a": {}, "lu": NOW}
+    REGISTRY.append({"entity_id": f"sensor.maya_{key}", "device_id": "maya", "unique_id": f"w_{key}"})
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -83,7 +92,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send({"type": "auth_ok"})
             elif kind == "get_states":
                 self.send({"id": message["id"], "type": "result", "success": True,
-                           "result": [{"entity_id": name} for name in ENTITIES]})
+                           "result": [{"entity_id": name, "attributes": data["a"]} for name, data in ENTITIES.items()]})
+            elif kind == "config/entity_registry/list":
+                self.send({"id": message["id"], "type": "result", "success": True, "result": REGISTRY})
             elif kind == "subscribe_entities":
                 self.send({"id": message["id"], "type": "result", "success": True, "result": None})
                 self.send({"id": message["id"], "type": "event", "event": {"a": ENTITIES}})
