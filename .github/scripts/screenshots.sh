@@ -43,11 +43,6 @@ adb shell input swipe $((width / 2)) $((height - 180)) $((width / 2)) $((height 
 sleep 4
 capture people
 
-adb shell am force-stop "$package"
-adb shell am start -W -n "$package/.AppearancePreviewActivity"
-sleep 6
-capture appearance
-
 adb logcat -d | grep -E "FATAL EXCEPTION|Mbgl.*(Failed to load|error loading)" && exit 1
 python3 - "$out" <<'PY'
 import pathlib
