@@ -38,17 +38,19 @@ class MarkerIcons(private val context: Context) {
         }
         drawCircle(center, center, radius, fill)
         picture?.let { drawCircle(center, center, radius, photo(it, center - radius, radius * 2)) }
-        drawCircle(
-            center,
-            center,
-            radius - edge / 2,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.color = Color.WHITE
-                style = Paint.Style.STROKE
-                strokeWidth = edge
-                if (offline) pathEffect = DashPathEffect(floatArrayOf(8.px, 5.px), 0f)
-            },
-        )
+        if (offline) {
+            drawCircle(
+                center,
+                center,
+                radius - edge / 2,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    this.color = Color.WHITE
+                    style = Paint.Style.STROKE
+                    strokeWidth = edge
+                    pathEffect = DashPathEffect(floatArrayOf(8.px, 5.px), 0f)
+                },
+            )
+        }
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = Color.WHITE
             textSize = 19.px
