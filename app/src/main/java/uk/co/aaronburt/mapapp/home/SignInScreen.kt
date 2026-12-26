@@ -60,6 +60,27 @@ fun SignInScreen(model: SignInViewModel, openBrowser: (String) -> Unit) {
 
     LaunchedEffect(activity) { activity?.reportFullyDrawn() }
 
+    fun pickCertificate() {
+        val host = activity ?: return
+        val server = ServerAddress.parse(model.address)
+        KeyChain.choosePrivateKeyAlias(
+            host,
+            model::chooseCertificate,
+            null,
+            null,
+            server?.host,
+            server?.port ?: -1,
+            model.certificate,
+        )
+    }
+
+    LaunchedEffect(model.error) {
+        if (model.error?.needsCertificate == true) {
+            advanced = true
+            pickCertificate()
+        }
+    }
+
     AppTheme(if (isSystemInDarkTheme()) MapTheme.Midnight else MapTheme.Daylight) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
@@ -80,10 +101,10 @@ fun SignInScreen(model: SignInViewModel, openBrowser: (String) -> Unit) {
                         label = { Text(stringResource(R.string.home_address)) },
                         placeholder = { Text("https://") },
                         isError = model.error != null,
-                        supportingText = model.error?.let { message ->
+                        supportingText = model.error?.let { error ->
                             {
                                 Text(
-                                    stringResource(message),
+                                    listOfNotNull(stringResource(error.message), error.detail).joinToString("\n"),
                                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 )
                             }
@@ -111,20 +132,7 @@ fun SignInScreen(model: SignInViewModel, openBrowser: (String) -> Unit) {
                         )
                     }
                     AnimatedVisibility(advanced) {
-                        CertificateChoice(model.certificate, enabled = !model.busy) {
-                            activity?.let {
-                                val server = ServerAddress.parse(model.address)
-                                KeyChain.choosePrivateKeyAlias(
-                                    it,
-                                    model::chooseCertificate,
-                                    null,
-                                    null,
-                                    server?.host,
-                                    server?.port ?: -1,
-                                    model.certificate,
-                                )
-                            }
-                        }
+                        CertificateChoice(model.certificate, enabled = !model.busy, onChoose = ::pickCertificate)
                     }
                 }
                 Button(

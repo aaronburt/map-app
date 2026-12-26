@@ -89,6 +89,11 @@ class MainActivity : ComponentActivity() {
         if (SessionStore(this).session == null || security.start(session.signedInAt)) signOut()
     }
 
+    override fun onResume() {
+        super.onResume()
+        signIn.resumed()
+    }
+
     override fun onStop() {
         super.onStop()
         if (signIn.session == null || isChangingConfigurations) return

@@ -11,7 +11,7 @@ import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-class SignInRejected(val status: Int) : IOException("Rejected with status $status")
+class SignInRejected(val status: Int, val reason: String? = null) : IOException("Rejected with status $status")
 
 class SignInExpired : IOException("Signed out by the server")
 
@@ -23,6 +23,13 @@ class HomeAuth(private val http: OkHttpClient, private val server: HttpUrl) {
         .addQueryParameter("redirect_uri", REDIRECT_URI)
         .addQueryParameter("state", state)
         .build()
+
+    fun probe() {
+        val request = Request.Builder().url(server.newBuilder().addPathSegments("auth/providers").build()).build()
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw SignInRejected(response.code)
+        }
+    }
 
     fun exchange(code: String): String = post(
         "auth/token",
@@ -57,13 +64,14 @@ class HomeAuth(private val http: OkHttpClient, private val server: HttpUrl) {
                 throw IOException("Unexpected reply", error)
             }
             if ((reply["error"] as? JsonPrimitive)?.contentOrNull == "invalid_grant") throw SignInExpired()
-            if (!response.isSuccessful) throw SignInRejected(response.code)
+            if (!response.isSuccessful) throw SignInRejected(response.code, reply.optional("error_description") ?: reply.optional("error"))
             reply
         }
     }
 
-    private fun JsonObject.text(name: String): String =
-        (get(name) as? JsonPrimitive)?.contentOrNull ?: throw IOException("Missing $name")
+    private fun JsonObject.optional(name: String): String? = (get(name) as? JsonPrimitive)?.contentOrNull
+
+    private fun JsonObject.text(name: String): String = optional(name) ?: throw IOException("Missing $name")
 
     companion object {
         const val CLIENT_ID = "https://aaronburt.github.io/map-app/"
