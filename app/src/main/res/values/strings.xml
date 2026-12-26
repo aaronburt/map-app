@@ -118,4 +118,17 @@
     <string name="check_automatically">Check automatically</string>
     <string name="once_a_day">Once a day</string>
     <string name="all_versions">All versions on GitHub</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_summary">Locations stay between this phone and your Home Assistant.</string>
+    <string name="privacy_shared">Where your data is shared</string>
+    <string name="privacy_home">Your Home Assistant</string>
+    <string name="privacy_home_data">Your sign-in</string>
+    <string name="privacy_map">Map server</string>
+    <string name="privacy_map_data">Your IP address and the area you view</string>
+    <string name="privacy_github">GitHub</string>
+    <string name="privacy_github_data">Your IP address, if you check for updates</string>
+    <string name="privacy_rest">Everything else stays on this phone. No ads. No tracking.</string>
+    <string name="questions">Questions?</string>
+    <string name="ask_on_github">Ask aaronburt on GitHub</string>
+    <string name="privacy_updated">Updated 26 December 2026</string>
 </resources>
