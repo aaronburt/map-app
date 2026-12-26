@@ -3,7 +3,6 @@ import hashlib
 import json
 import struct
 import time
-import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 NOW = time.time()
@@ -25,32 +24,6 @@ ENTITIES = {
 ENTITIES["person.june"]["a"]["friendly_name"] = "June"
 
 
-def png(back, front):
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    rows = b"".join(
-        b"\0" + b"".join(bytes(front if (x - 256) ** 2 + (y - 200) ** 2 < 110 ** 2 or y > 360 else back) for x in range(512))
-        for y in range(512)
-    )
-    header = struct.pack(">IIBBBBB", 512, 512, 8, 2, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
-
-
-PICTURES = {"maya": png((40, 120, 90), (240, 200, 160)), "theo": png((200, 90, 40), (250, 230, 120))}
-for name, picture in PICTURES.items():
-    ENTITIES[f"person.{name}"]["a"]["entity_picture"] = f"/api/image/serve/{name}/512x512"
-
-
-ENTITIES["person.maya"]["a"].update(source="device_tracker.maya", gps_accuracy=12)
-ENTITIES["device_tracker.maya"] = {"s": "not_home", "a": {"speed": 1.4, "course": 45, "altitude": 38}, "lu": NOW}
-REGISTRY = [{"entity_id": "device_tracker.maya", "device_id": "maya", "unique_id": "w_tracker"}]
-for key, value in {"battery_level": "82", "battery_state": "charging", "activity": "walking",
-                   "geocoded_location": "14 Station Road, Northside"}.items():
-    ENTITIES[f"sensor.maya_{key}"] = {"s": value, "a": {}, "lu": NOW}
-    REGISTRY.append({"entity_id": f"sensor.maya_{key}", "device_id": "maya", "unique_id": f"w_{key}"})
-
-
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -67,14 +40,6 @@ class Handler(BaseHTTPRequestHandler):
         self.reply({"access_token": "screenshots", "expires_in": 1800})
 
     def do_GET(self):
-        if self.path.startswith("/api/image/serve/"):
-            data = PICTURES[self.path.split("/")[4]]
-            self.send_response(200)
-            self.send_header("Content-Type", "image/png")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
         if self.path != "/api/websocket":
             self.reply({"providers": []})
             return
@@ -92,9 +57,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send({"type": "auth_ok"})
             elif kind == "get_states":
                 self.send({"id": message["id"], "type": "result", "success": True,
-                           "result": [{"entity_id": name, "attributes": data["a"]} for name, data in ENTITIES.items()]})
-            elif kind == "config/entity_registry/list":
-                self.send({"id": message["id"], "type": "result", "success": True, "result": REGISTRY})
+                           "result": [{"entity_id": name} for name in ENTITIES]})
             elif kind == "subscribe_entities":
                 self.send({"id": message["id"], "type": "result", "success": True, "result": None})
                 self.send({"id": message["id"], "type": "event", "event": {"a": ENTITIES}})
