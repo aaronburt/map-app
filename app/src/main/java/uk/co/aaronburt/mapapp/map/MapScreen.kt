@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -225,6 +227,7 @@ fun MapScreen(
                         person.location?.let(::show)
                         scope.launch { sheet.bottomSheetState.partialExpand() }
                     }
+                    Spacer(Modifier.height(navigation))
                 },
             ) { bars ->
                 AndroidView(
@@ -286,6 +289,9 @@ fun MapScreen(
                         }
                     }
                 }
+            }
+            if (selected == null) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(navigation).background(MaterialTheme.colorScheme.surface))
             }
         }
     }
