@@ -48,6 +48,31 @@ adb shell am start -W -n "$package/.AppearancePreviewActivity"
 sleep 6
 capture appearance
 
+(
+  set +e
+  tap() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+    adb exec-out cat /sdcard/ui.xml | python3 -c 'import re,sys
+found = re.search(r"text=.June.[^>]*?bounds=.\[(\d+),(\d+)\]\[(\d+),(\d+)\]", sys.stdin.read())
+if found:
+    a, b, c, d = map(int, found.groups())
+    print((a + c) // 2, (b + d) // 2)'
+  }
+  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
+  sleep 5
+  map daylight check-tray
+  adb shell input swipe $((width / 2)) $((height - 180)) $((width / 2)) $((height / 3)) 300
+  sleep 4
+  capture check-list
+  read -r x y < <(tap)
+  adb shell input tap "$x" "$y"
+  sleep 6
+  capture check-card
+  adb shell input swipe $((width * 3 / 4)) $((height - 330)) $((width / 4)) $((height - 330)) 250
+  sleep 6
+  capture check-swiped
+)
+
 adb logcat -d | grep -E "FATAL EXCEPTION|Mbgl.*(Failed to load|error loading)" && exit 1
 python3 - "$out" <<'PY'
 import pathlib
