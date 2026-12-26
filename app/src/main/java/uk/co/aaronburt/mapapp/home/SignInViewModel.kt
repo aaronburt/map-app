@@ -16,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
 import uk.co.aaronburt.mapapp.R
 
 class SignInViewModel(application: Application) : AndroidViewModel(application) {
@@ -32,8 +31,9 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var busy by mutableStateOf(false)
         private set
-    var error by mutableStateOf<Int?>(null)
+    var error by mutableStateOf<SignInError?>(null)
         private set
+    private var awaitingBrowser = false
 
     fun typeAddress(value: String) {
         address = value
@@ -94,11 +94,22 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
         fail(reason)
     }
 
-    fun browserMissing() = fail(R.string.no_browser)
+    fun browserMissing() {
+        awaitingBrowser = false
+        fail(R.string.no_browser)
+    }
+
+    fun resumed() {
+        if (!awaitingBrowser || session != null || busy) return
+        awaitingBrowser = false
+        fail(R.string.sign_in_not_returned)
+    }
 
     fun finish(reply: Uri) {
-        val pending = store.pending ?: return
-        if (busy || reply.getQueryParameter("state") != pending.state) return
+        if (busy || session != null) return
+        awaitingBrowser = false
+        val pending = store.pending
+        if (pending == null || reply.getQueryParameter("state") != pending.state) return fail(R.string.sign_in_old)
         val code = reply.getQueryParameter("code") ?: return fail(R.string.sign_in_failed)
         busy = true
         error = null
@@ -112,12 +123,10 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
                         store.pending = null
                     }
                 }
-            } catch (_: CertificateUnavailable) {
-                fail(R.string.certificate_unavailable)
-            } catch (_: IOException) {
-                fail(if (pending.certificate == null) R.string.sign_in_failed_no_certificate else R.string.sign_in_failed)
-            } catch (_: GeneralSecurityException) {
-                fail(R.string.sign_in_failed)
+            } catch (failure: IOException) {
+                error = SignInError.of(failure, pending.certificate != null)
+            } catch (failure: GeneralSecurityException) {
+                error = SignInError(R.string.sign_in_failed, failure.message)
             } finally {
                 busy = false
             }
@@ -126,12 +135,28 @@ class SignInViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun start(server: HttpUrl, open: (String) -> Unit) {
         val state = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-        store.pending = PendingSignIn(server, certificate, state)
+        val chosen = certificate
+        store.pending = PendingSignIn(server, chosen, state)
         error = null
-        open(HomeAuth(OkHttpClient(), server).authorizeUrl(state).toString())
+        busy = true
+        viewModelScope.launch {
+            try {
+                val url = withContext(Dispatchers.IO) {
+                    val auth = HomeAuth(HomeHttp.client(getApplication(), chosen), server)
+                    auth.probe()
+                    auth.authorizeUrl(state).toString()
+                }
+                awaitingBrowser = true
+                open(url)
+            } catch (failure: IOException) {
+                error = SignInError.of(failure, chosen != null)
+            } finally {
+                busy = false
+            }
+        }
     }
 
     private fun fail(@StringRes message: Int) {
-        error = message
+        error = SignInError(message)
     }
 }

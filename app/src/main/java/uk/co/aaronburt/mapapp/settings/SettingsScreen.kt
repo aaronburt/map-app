@@ -53,6 +53,8 @@ import uk.co.aaronburt.mapapp.people.Household
 import uk.co.aaronburt.mapapp.people.Markers
 import uk.co.aaronburt.mapapp.people.usesMiles
 import uk.co.aaronburt.mapapp.ui.AppTheme
+import uk.co.aaronburt.mapapp.ui.Appearance
+import uk.co.aaronburt.mapapp.ui.LocalAppearance
 import uk.co.aaronburt.mapapp.update.UpdatesViewModel
 
 @Composable
@@ -63,6 +65,7 @@ fun SettingsScreen(
     updates: UpdatesViewModel,
     household: Household?,
     onMiles: (Boolean) -> Unit,
+    onAppearance: (Appearance) -> Unit,
     onHidden: (Set<String>) -> Unit,
     onCertificate: (String?) -> Unit,
     onSignOut: () -> Unit,
@@ -75,6 +78,8 @@ fun SettingsScreen(
     var securing by rememberSaveable { mutableStateOf(false) }
     var serving by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
+    var styling by rememberSaveable { mutableStateOf(false) }
+    val appearance = LocalAppearance.current
 
     BackHandler(onBack = onBack)
     LaunchedEffect(activity) { activity?.reportFullyDrawn() }
@@ -84,6 +89,8 @@ fun SettingsScreen(
             SecurityScreen(security, onSignOut, onBack = { securing = false })
         } else if (serving) {
             MapServerScreen(preferences, onBack = { serving = false })
+        } else if (styling) {
+            AppearanceScreen(appearance, onAppearance, onBack = { styling = false })
         } else if (about) {
             AboutScreen(updates, onBack = { about = false })
         } else {
@@ -119,6 +126,14 @@ fun SettingsScreen(
                                 Switch(checked = shown, onCheckedChange = null)
                             }
                         }
+                    }
+                }
+                Section(null) {
+                    Item(stringResource(R.string.appearance), onClick = { styling = true }) {
+                        Text(
+                            stringResource(appearance.colours?.label ?: defaultColours()),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 Section(R.string.section_home_assistant) {

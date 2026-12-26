@@ -24,6 +24,6 @@ class SettingsPreviewActivity : ComponentActivity() {
         val preferences = MapPreferences(this)
         val session = Session("https://ha.example.com".toHttpUrl(), null, "")
         val household = Household(null, listOf(Person("person.june", "June", "home", null, 0)))
-        setContent { SettingsScreen(preferences, session, security, updates, household, {}, {}, {}, {}, {}) }
+        setContent { SettingsScreen(preferences, session, security, updates, household, {}, {}, {}, {}, {}, {}) }
     }
 }

@@ -26,7 +26,6 @@
     <string name="address_invalid">Start with https:// or http://</string>
     <string name="no_browser">No browser found</string>
     <string name="sign_in_failed">Couldn’t sign in. Try again.</string>
-    <string name="sign_in_failed_no_certificate">Couldn’t sign in. If your server needs a client certificate, choose it in Advanced settings.</string>
     <string name="certificate_unavailable">Choose your client certificate again</string>
     <string name="http_title">This address isn’t encrypted</string>
     <string name="http_risk">Others on the network could see your sign-in and locations.</string>
@@ -131,4 +130,17 @@
     <string name="questions">Questions?</string>
     <string name="ask_on_github">Ask aaronburt on GitHub</string>
     <string name="privacy_updated">Updated 26 December 2026</string>
+    <string name="appearance">Appearance</string>
+    <string name="colours">Colours</string>
+    <string name="wallpaper_colours">Wallpaper colours</string>
+    <string name="same_as_phone">Same as phone</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="sign_in_needs_certificate">Your server needs a client certificate. Choose it, then sign in again.</string>
+    <string name="sign_in_unreachable">Couldn’t reach your server</string>
+    <string name="sign_in_insecure">Secure connection failed. Check your client certificate.</string>
+    <string name="sign_in_refused">Your server refused the app</string>
+    <string name="sign_in_code_expired">That sign-in expired. Try again.</string>
+    <string name="sign_in_old">That sign-in was out of date. Try again.</string>
+    <string name="sign_in_not_returned">The browser didn’t send you back to MapApp.</string>
 </resources>

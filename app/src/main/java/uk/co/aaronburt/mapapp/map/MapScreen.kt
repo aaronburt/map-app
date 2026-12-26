@@ -186,7 +186,7 @@ fun MapScreen(
 
     BackHandler(selected != null) { selectedId = null }
 
-    AppTheme(theme) {
+    AppTheme(theme, mapChrome = true) {
         val ring = MaterialTheme.colorScheme.onSurface.toArgb()
         val homeColor = MaterialTheme.colorScheme.surface.toArgb()
         LaunchedEffect(style, household, selectedId, lastSeen, ring, homeColor) {

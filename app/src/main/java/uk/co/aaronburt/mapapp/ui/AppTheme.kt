@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -21,15 +22,25 @@ import android.graphics.Color as AndroidColor
 fun String.toComposeColor() = Color(toColorInt())
 
 @Composable
-fun AppTheme(mapTheme: MapTheme, content: @Composable () -> Unit) {
+fun AppTheme(mapTheme: MapTheme, mapChrome: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (mapTheme.dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        preset(mapTheme)
+    val appearance = LocalAppearance.current
+    val chosen = appearance.colours
+    val dark = when {
+        chosen != null -> chosen.dark
+        mapChrome -> mapTheme.dark
+        appearance.look == Look.Phone -> isSystemInDarkTheme()
+        else -> appearance.look == Look.Dark
     }
-    LaunchedEffect(mapTheme.dark) {
-        val bars = if (mapTheme.dark) {
+    val colors = when {
+        chosen != null -> preset(chosen)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        mapChrome -> preset(mapTheme)
+        else -> preset(if (dark) MapTheme.Midnight else MapTheme.Daylight)
+    }
+    LaunchedEffect(dark) {
+        val bars = if (dark) {
             SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         } else {
             SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
