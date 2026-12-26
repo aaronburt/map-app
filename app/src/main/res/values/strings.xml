@@ -162,7 +162,6 @@
     <string name="heading">Heading</string>
     <string name="accuracy">Accuracy</string>
     <string name="altitude">Altitude</string>
-    <string name="address">Address</string>
     <string name="no_details">No other details shared</string>
     <string name="percent">%1$d%%</string>
     <string name="percent_charging">%1$d%% · Charging</string>
