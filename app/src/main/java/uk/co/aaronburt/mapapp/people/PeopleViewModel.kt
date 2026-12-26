@@ -21,12 +21,15 @@ import uk.co.aaronburt.mapapp.home.Session
 import uk.co.aaronburt.mapapp.home.SignInExpired
 
 class PeopleViewModel(application: Application) : AndroidViewModel(application) {
+    private val cache = HouseholdCache(application)
+
     var household by mutableStateOf<Household?>(null)
         private set
     var offline by mutableStateOf(false)
         private set
 
     fun clear() {
+        cache.clear()
         household = null
         offline = false
     }
@@ -34,6 +37,7 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
     suspend fun watch(session: Session, onSignedOut: (Int) -> Unit) {
         var http: OkHttpClient? = null
         var wait = FIRST_RETRY
+        if (household == null) household = withContext(Dispatchers.IO) { cache.load() }
         while (true) {
             try {
                 val client = http ?: withContext(Dispatchers.IO) { connect(session) }.also { http = it }
@@ -42,6 +46,7 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 HouseholdSocket(client, session.server).watch(token).collect {
                     household = it
+                    withContext(Dispatchers.IO) { cache.save(it) }
                     offline = false
                     wait = FIRST_RETRY
                 }
@@ -63,8 +68,7 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
             .build()
 
     private fun signedOut(@StringRes reason: Int, onSignedOut: (Int) -> Unit) {
-        household = null
-        offline = false
+        clear()
         onSignedOut(reason)
     }
 

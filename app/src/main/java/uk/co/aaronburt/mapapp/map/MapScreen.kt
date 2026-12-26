@@ -114,6 +114,7 @@ fun MapScreen(
     var position by remember { mutableStateOf(preferences.position) }
     var framed by rememberSaveable { mutableStateOf(preferences.hasPosition) }
     val selected = household?.visible?.firstOrNull { it.id == selectedId }
+    val lastSeen = offline || household?.stale == true
     val sheet = rememberBottomSheetScaffoldState()
     val scope = rememberCoroutineScope()
     val icons = remember(activity) { activity?.let(::MarkerIcons) }
@@ -188,7 +189,7 @@ fun MapScreen(
     AppTheme(theme) {
         val ring = MaterialTheme.colorScheme.onSurface.toArgb()
         val homeColor = MaterialTheme.colorScheme.surface.toArgb()
-        LaunchedEffect(style, household, selectedId, offline, ring, homeColor) {
+        LaunchedEffect(style, household, selectedId, lastSeen, ring, homeColor) {
             val ready = style ?: return@LaunchedEffect
             val drawn = icons ?: return@LaunchedEffect
             val colors = household?.let(Markers::colors).orEmpty()
@@ -196,12 +197,12 @@ fun MapScreen(
             household?.visible.orEmpty().forEach { person ->
                 val on = person.id == selectedId
                 ready.addImage(
-                    Markers.icon(person, on, offline),
-                    drawn.person(person.initial, colors.getValue(person.id), offline, ring.takeIf { on }),
+                    Markers.icon(person, on, lastSeen),
+                    drawn.person(person.initial, colors.getValue(person.id), lastSeen, ring.takeIf { on }),
                 )
             }
             ready.getSourceAs<GeoJsonSource>(MapStyle.PEOPLE)
-                ?.setGeoJson(Markers.geoJson(household, selectedId, offline).toString())
+                ?.setGeoJson(Markers.geoJson(household, selectedId, lastSeen).toString())
         }
         Box(Modifier.fillMaxSize().background(theme.map.land.toComposeColor())) {
             val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -219,7 +220,7 @@ fun MapScreen(
                             if (expanded) sheet.bottomSheetState.partialExpand() else sheet.bottomSheetState.expand()
                         }
                     }
-                    PeopleList(household, offline, Modifier.heightIn(max = LIST_HEIGHT)) { person ->
+                    PeopleList(household, lastSeen, Modifier.heightIn(max = LIST_HEIGHT)) { person ->
                         selectedId = person.id
                         person.location?.let(::show)
                         scope.launch { sheet.bottomSheetState.partialExpand() }
@@ -283,7 +284,7 @@ fun MapScreen(
                             }
                         }
                         if (selected != null && household != null) {
-                            PersonCard(selected, household, offline) { selectedId = null }
+                            PersonCard(selected, household, lastSeen) { selectedId = null }
                         }
                     }
                 }
