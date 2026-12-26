@@ -85,7 +85,7 @@ import uk.co.aaronburt.mapapp.people.Markers
 import uk.co.aaronburt.mapapp.people.PeopleHeader
 import uk.co.aaronburt.mapapp.people.PeopleList
 import uk.co.aaronburt.mapapp.people.Person
-import uk.co.aaronburt.mapapp.people.PersonCard
+import uk.co.aaronburt.mapapp.people.PersonCarousel
 import uk.co.aaronburt.mapapp.ui.AppTheme
 import uk.co.aaronburt.mapapp.ui.toComposeColor
 
@@ -94,6 +94,7 @@ private const val CLOSEST_FRAME = 16.0
 private const val FRAME_PADDING = 72
 private val PEEK = 66.dp
 private val EDGE = 10.dp
+private val CONTROLS_INSET = 6.dp
 private val CREDIT_LIFT = 8.dp
 private val LIST_HEIGHT = 360.dp
 private const val COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
@@ -257,7 +258,7 @@ fun MapScreen(
                     ) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
                     if (offline) OfflineChip(Modifier.align(Alignment.TopCenter).padding(top = 68.dp))
                     Column(
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(CONTROLS_INSET),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Row(
@@ -285,7 +286,17 @@ fun MapScreen(
                             }
                         }
                         if (selected != null && household != null) {
-                            PersonCard(selected, household, lastSeen) { selectedId = null }
+                            PersonCarousel(
+                                selected = selected,
+                                household = household,
+                                offline = lastSeen,
+                                overflow = EDGE + CONTROLS_INSET,
+                                onSelect = {
+                                    selectedId = it.id
+                                    it.location?.let(::show)
+                                },
+                                onClose = { selectedId = null },
+                            )
                         }
                     }
                 }
